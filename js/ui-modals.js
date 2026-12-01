@@ -319,33 +319,30 @@ export function showAlertModal(message, opts = {}) {
     });
 }
 
+const RARITY_BADGE_ANIM_MAP = [
+    ['rarity-commun', 'anim-commun'],
+    ['rarity-rare', 'anim-rare'],
+    ['rarity-super_rare', 'anim-super_rare'],
+    ['rarity-epique', 'anim-epique'],
+    ['rarity-mythique', 'anim-mythique'],
+    ['rarity-legendaire', 'anim-legendaire'],
+    ['rarity-ultra_legendaire', 'anim-ultra_legendaire'],
+    ['rarity-ultra_legendary', 'anim-ultra_legendaire'],
+    ['rarity-fondateur', 'anim-fondateur']
+];
+
 export function applyRarityAnimations(container) {
     if (!container) return;
     const badges = container.querySelectorAll('.rarity-badge');
     badges.forEach(badge => {
-        if (badge.dataset.animInit) return;
+        if (badge.dataset.noAnim === 'true' || badge.dataset.animInit) return;
         badge.dataset.animInit = 'true';
 
-        if (badge.classList.contains('rarity-mythique')) {
-            badge.classList.add('anim-mythique', 'rarity-frame-mythique');
-        }
-        if (badge.classList.contains('rarity-legendaire')) {
-            badge.classList.add('anim-legendaire');
-        }
-        if (badge.classList.contains('rarity-ultra_legendary')) {
-            badge.classList.add('card-anim-ultra_legendary', 'rarity-frame-ultra_legendary');
-        }
-        if (badge.classList.contains('rarity-epique')) {
-            badge.classList.add('anim-epique');
-        }
-        if (badge.classList.contains('rarity-rare')) {
-            badge.classList.add('anim-rare');
-        }
-        if (badge.classList.contains('rarity-commun')) {
-            badge.classList.add('anim-commun');
-        }
-        if (badge.classList.contains('rarity-super_rare')) {
-            badge.classList.add('anim-super_rare');
+        for (const [rarityClass, animClass] of RARITY_BADGE_ANIM_MAP) {
+            if (badge.classList.contains(rarityClass)) {
+                badge.classList.add(animClass);
+                break;
+            }
         }
     });
 }

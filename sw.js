@@ -1,4 +1,4 @@
-const CACHE_NAME = 'Beerdex-v5.4.1'; // v5.4.1: 126 real web beer packshots & transparent WebP cutouts
+const CACHE_NAME = 'Beerdex-v5.5.0'; // v5.5.0: Liquid Glass nav pill, per-rarity card FX & unlock reveals
 // App shell only. Multi-megabyte media (foam.png ~85 MB, logo-bnr.png ~16 MB,
 // easter-egg mp3/mp4) is intentionally NOT precached: downloading it on install
 // delayed first-run/offline availability dramatically. It is cached lazily by
@@ -8,6 +8,9 @@ const ASSETS = [
     './index.html',
     './style.css',
     './style-museum.css',
+    './css/liquid-glass-nav.css',
+    './css/rarity-cards.css',
+    './css/rarity-reveal.css',
     './css/wrapped.css',
     './js/achievements.js',
     './js/analytics.js',
@@ -30,9 +33,11 @@ const ASSETS = [
     './js/liquid-glass.js',
     './js/map.js',
     './js/match.js',
+    './js/nav-pill.js',
     './js/ota-sync.js',
     './js/pairing.js',
     './js/passport.js',
+    './js/rarity-reveal.js',
     './js/recommendation.js',
     './js/rust-core.js',
     './js/share.js',

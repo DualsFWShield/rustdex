@@ -30,8 +30,68 @@ let _bgQueueRunning = false;
 const CHUNK_SIZE = 24;
 const VIRTUALIZE_AFTER_CHUNKS = 6; // >= 144 cartes : recyclage DOM hors écran
 let _chunkObserver = null;
+let _cardViewObserver = null;
+let _scrollListenerBound = false;
+let _scrollSettleTimer = null;
 let _gridResizeHandler = null;
 let _gridResizeTimer = null;
+
+function _hashBeerId(id) {
+    const str = String(id ?? '');
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+}
+
+function _ensureCardViewObserver() {
+    if (typeof IntersectionObserver === 'undefined') return null;
+    if (!_cardViewObserver) {
+        _cardViewObserver = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                entry.target.classList.toggle('card-in-view', entry.isIntersecting);
+            }
+        }, { threshold: 0.15, rootMargin: '40px 0px' });
+    }
+    return _cardViewObserver;
+}
+
+function _observeRarityCard(card) {
+    const obs = _ensureCardViewObserver();
+    if (obs) obs.observe(card);
+}
+
+function _unobserveChunkRarityCards(chunk) {
+    if (!_cardViewObserver || !chunk || !chunk.childElementCount) return;
+    chunk.querySelectorAll('.beer-card[class*="card-rarity-"]').forEach((c) => {
+        _cardViewObserver.unobserve(c);
+    });
+}
+
+function _ensureScrollPauseListener() {
+    if (_scrollListenerBound) return;
+    _scrollListenerBound = true;
+
+    const mainContent = document.getElementById('main-content');
+    const host = mainContent || document.body;
+
+    const onScroll = () => {
+        if (!host.classList.contains('is-scrolling')) {
+            host.classList.add('is-scrolling');
+        }
+        clearTimeout(_scrollSettleTimer);
+        _scrollSettleTimer = setTimeout(() => {
+            host.classList.remove('is-scrolling');
+        }, 160);
+    };
+
+    if (mainContent) {
+        mainContent.addEventListener('scroll', onScroll, { passive: true });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+}
 
 function _readCssPx(varName, fallback) {
     try {
@@ -343,6 +403,8 @@ function _buildCardElement(beer, index, ctx) {
 
     if (revealRarity && beer.rarity && beer.rarity !== 'base') {
         card.classList.add(`card-rarity-${beer.rarity}`);
+        const phase = ((_hashBeerId(beer.id) % 60) / 10).toFixed(1);
+        card.style.setProperty('--card-anim-delay', `-${phase}s`);
 
         if (isDrunk && !prefReducedMotion && (!prefAnimOnce || !hasPlayed)) {
             if (beer.rarity === 'ultra_legendaire') {
@@ -353,9 +415,12 @@ function _buildCardElement(beer, index, ctx) {
         } else if (prefReducedMotion || (prefAnimOnce && hasPlayed)) {
             if (beer.rarity === 'ultra_legendaire' && !prefReducedMotion) {
                 card.classList.add('card-anim-ultra_legendary');
-            } else {
-                card.classList.add('stop-animations');
             }
+            card.classList.add('stop-animations');
+        }
+
+        if (!card.classList.contains('stop-animations')) {
+            _observeRarityCard(card);
         }
     } else {
         card.style.borderColor = 'var(--border-color)';
@@ -480,6 +545,7 @@ function _buildCardElement(beer, index, ctx) {
 
 function _hydrateChunk(chunk, isLowEndPerf, isTouchPrimary) {
     if (!chunk || chunk.dataset.virtualized !== '1' || !Array.isArray(chunk._beers)) return;
+    _ensureCardViewObserver();
     const frag = document.createDocumentFragment();
     const ctx = chunk._renderCtx;
     const baseIndex = chunk._baseIndex || 0;
@@ -500,6 +566,7 @@ function _dehydrateChunk(chunk, measuredHeight = null) {
     if (!chunk || chunk.dataset.virtualized === '1' || !chunk.childElementCount) return;
     const h = measuredHeight ?? chunk.offsetHeight;
     if (h > 0) chunk.style.minHeight = `${h}px`;
+    _unobserveChunkRarityCards(chunk);
     chunk.replaceChildren();
     chunk.dataset.virtualized = '1';
 }
@@ -550,6 +617,10 @@ export function renderBeerList(beers, container, filters = null, showCreatePromp
         if (_chunkObserver) {
             _chunkObserver.disconnect();
             _chunkObserver = null;
+        }
+        if (_cardViewObserver) {
+            _cardViewObserver.disconnect();
+            _cardViewObserver = null;
         }
         if (_gridResizeHandler) {
             window.removeEventListener('resize', _gridResizeHandler);
@@ -611,6 +682,9 @@ export function renderBeerList(beers, container, filters = null, showCreatePromp
         container.innerHTML = `<div style="text-align:center; padding: 20px; color: #666;">${i18n.t('search_no_results')}</div>`;
         return;
     }
+
+    _ensureScrollPauseListener();
+    _ensureCardViewObserver();
 
     let grid = isAppend ? container.querySelector('.beer-grid') : null;
     const viewMode = Storage.getPreference('viewMode', 'grid');
@@ -757,7 +831,12 @@ export function renderBeerList(beers, container, filters = null, showCreatePromp
                 if (!allBeersList.length) return;
                 const prevScrollTop = container.scrollTop;
                 if (_chunkObserver) _chunkObserver.disconnect();
+                if (_cardViewObserver) {
+                    _cardViewObserver.disconnect();
+                    _cardViewObserver = null;
+                }
                 grid.replaceChildren();
+                _ensureCardViewObserver();
                 const freshObs = _ensureChunkObserver(grid, isLowEndPerf, isTouchPrimary);
                 const totalChunks = Math.ceil(allBeersList.length / newChunkSize);
                 const canVirtualize = Boolean(freshObs) && totalChunks > VIRTUALIZE_AFTER_CHUNKS;

@@ -1,0 +1,994 @@
+/* ==========================================================================
+   rarity-cards.css — Escalating GPU-Only Rarity Animations
+   - Opened Modal Rule: ONLY .rarity-badge animates inside .modal-content
+   - Minimized Grid Cards: Viewport-observed (.card-in-view) + :hover only,
+     staggered via --card-anim-delay, paused during scroll (.is-scrolling)
+   - Strictly GPU-composited (transform & opacity only)
+   ========================================================================== */
+
+/* ==========================================================================
+   1. OPENED CARD MODAL — Container Static, Badge Animated
+   ========================================================================== */
+
+.modal-content[class*="modal-rarity-"] {
+    animation: none !important;
+}
+
+.modal-content .rarity-badge[class*="anim-"] {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.modal-content .rarity-badge.anim-commun::after,
+.modal-content .rarity-badge.anim-rare::after,
+.modal-content .rarity-badge.anim-super_rare::after,
+.modal-content .rarity-badge.anim-epique::after,
+.modal-content .rarity-badge.anim-mythique::before,
+.modal-content .rarity-badge.anim-mythique::after,
+.modal-content .rarity-badge.anim-legendaire::before,
+.modal-content .rarity-badge.anim-legendaire::after,
+.modal-content .rarity-badge.anim-ultra_legendaire::before,
+.modal-content .rarity-badge.anim-ultra_legendaire::after,
+.modal-content .rarity-badge.anim-fondateur::before,
+.modal-content .rarity-badge.anim-fondateur::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+/* Tier 1: Commun — gentle calm emerald micro-sheen */
+.modal-content .rarity-badge.anim-commun::after {
+    top: -20%;
+    left: 0;
+    width: 48%;
+    height: 140%;
+    background: linear-gradient(90deg, transparent 0%, rgba(210, 255, 230, 0.28) 50%, transparent 100%);
+    transform: translate3d(-180%, 0, 0) skewX(-20deg);
+    animation: badge-commun-sheen 6.8s ease-in-out infinite;
+}
+
+@keyframes badge-commun-sheen {
+    0%, 62% { transform: translate3d(-180%, 0, 0) skewX(-20deg); opacity: 0; }
+    72% { opacity: 0.7; }
+    88% { opacity: 0.7; }
+    100% { transform: translate3d(340%, 0, 0) skewX(-20deg); opacity: 0; }
+}
+
+/* Tier 2: Rare — crisp diagonal sapphire glint sweep */
+.modal-content .rarity-badge.anim-rare::after {
+    top: -20%;
+    left: 0;
+    width: 42%;
+    height: 140%;
+    background: linear-gradient(90deg, transparent 0%, rgba(120, 200, 255, 0.2) 32%, rgba(225, 246, 255, 0.55) 50%, rgba(120, 200, 255, 0.2) 68%, transparent 100%);
+    transform: translate3d(-180%, 0, 0) skewX(-24deg);
+    animation: badge-rare-glint 5.2s cubic-bezier(0.25, 0.8, 0.35, 1) infinite;
+}
+
+@keyframes badge-rare-glint {
+    0%, 58% { transform: translate3d(-180%, 0, 0) skewX(-24deg); opacity: 0; }
+    66% { opacity: 0.95; }
+    88% { opacity: 0.95; }
+    100% { transform: translate3d(360%, 0, 0) skewX(-24deg); opacity: 0; }
+}
+
+/* Tier 3: Super Rare — electric cyan double-glint + subtle crisp scale breath */
+.modal-content .rarity-badge.anim-super_rare {
+    will-change: transform;
+    animation: badge-super-rare-breath 3.8s ease-in-out infinite;
+}
+
+.modal-content .rarity-badge.anim-super_rare::after {
+    top: -20%;
+    left: 0;
+    width: 58%;
+    height: 140%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(170, 248, 255, 0.55) 24%,
+        transparent 38%,
+        transparent 56%,
+        rgba(0, 229, 255, 0.42) 70%,
+        transparent 88%
+    );
+    transform: translate3d(-170%, 0, 0) skewX(-24deg);
+    animation: badge-super-rare-glint 4.6s cubic-bezier(0.24, 0.82, 0.34, 1) infinite;
+}
+
+@keyframes badge-super-rare-breath {
+    0%, 100% { transform: scale(1) translateZ(0); }
+    50% { transform: scale(1.035) translateZ(0); }
+}
+
+@keyframes badge-super-rare-glint {
+    0%, 50% { transform: translate3d(-170%, 0, 0) skewX(-24deg); opacity: 0; }
+    58% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { transform: translate3d(340%, 0, 0) skewX(-24deg); opacity: 0; }
+}
+
+/* Tier 4: Épique — mystic violet silk shimmer + soft levitation breath */
+.modal-content .rarity-badge.anim-epique {
+    will-change: transform;
+    animation: badge-epique-levitate 3.4s ease-in-out infinite;
+}
+
+.modal-content .rarity-badge.anim-epique::after {
+    top: -20%;
+    left: 0;
+    width: 65%;
+    height: 140%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(195, 130, 245, 0.25) 26%,
+        rgba(245, 220, 255, 0.62) 50%,
+        rgba(155, 89, 182, 0.25) 74%,
+        transparent 100%
+    );
+    transform: translate3d(-165%, 0, 0) skewX(-22deg);
+    animation: badge-epique-silk 4.4s ease-in-out infinite;
+}
+
+@keyframes badge-epique-levitate {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -2.5px, 0); }
+}
+
+@keyframes badge-epique-silk {
+    0%, 42% { transform: translate3d(-165%, 0, 0) skewX(-22deg); opacity: 0; }
+    52% { opacity: 0.95; }
+    88% { opacity: 0.95; }
+    100% { transform: translate3d(310%, 0, 0) skewX(-22deg); opacity: 0; }
+}
+
+/* Tier 5: Mythique — fiery crimson-amber diagonal forge gleam + warm ember pulse */
+.modal-content .rarity-badge.anim-mythique::before {
+    inset: -15%;
+    background: radial-gradient(
+        ellipse 85% 75% at 50% 90%,
+        rgba(255, 175, 65, 0.52) 0%,
+        rgba(255, 85, 25, 0.34) 48%,
+        transparent 76%
+    );
+    z-index: 0;
+    animation: badge-mythique-ember 2.8s ease-in-out infinite;
+}
+
+.modal-content .rarity-badge.anim-mythique::after {
+    top: -22%;
+    left: 0;
+    width: 60%;
+    height: 144%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 120, 40, 0.3) 26%,
+        rgba(255, 228, 165, 0.72) 50%,
+        rgba(231, 76, 60, 0.28) 74%,
+        transparent 100%
+    );
+    z-index: 1;
+    transform: translate3d(-170%, 0, 0) skewX(-24deg);
+    animation: badge-mythique-gleam 3.6s cubic-bezier(0.26, 0.8, 0.36, 1) infinite;
+}
+
+@keyframes badge-mythique-ember {
+    0%, 100% { opacity: 0.25; transform: scale(0.95) translate3d(0, 4%, 0); }
+    50% { opacity: 0.85; transform: scale(1.06) translate3d(0, -4%, 0); }
+}
+
+@keyframes badge-mythique-gleam {
+    0%, 36% { transform: translate3d(-170%, 0, 0) skewX(-24deg); opacity: 0; }
+    46% { opacity: 1; }
+    86% { opacity: 1; }
+    100% { transform: translate3d(320%, 0, 0) skewX(-24deg); opacity: 0; }
+}
+
+/* Tier 6: Légendaire — regal golden twin-ribbon glint + luminous gold sheen sweep */
+.modal-content .rarity-badge.anim-legendaire::before {
+    inset: -10%;
+    background: linear-gradient(
+        105deg,
+        transparent 15%,
+        rgba(255, 235, 130, 0.38) 48%,
+        rgba(255, 252, 220, 0.5) 54%,
+        rgba(255, 215, 0, 0.3) 62%,
+        transparent 88%
+    );
+    z-index: 0;
+    transform: translate3d(-90%, 0, 0);
+    animation: badge-legendaire-sheen 4.2s ease-in-out infinite;
+}
+
+.modal-content .rarity-badge.anim-legendaire::after {
+    top: -22%;
+    left: 0;
+    width: 72%;
+    height: 144%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 235, 140, 0.58) 20%,
+        rgba(255, 255, 240, 0.82) 26%,
+        transparent 36%,
+        transparent 54%,
+        rgba(255, 215, 0, 0.45) 64%,
+        rgba(255, 248, 200, 0.68) 70%,
+        transparent 84%
+    );
+    z-index: 1;
+    transform: translate3d(-165%, 0, 0) skewX(-24deg);
+    animation: badge-legendaire-twin 3.4s cubic-bezier(0.25, 0.78, 0.35, 1) infinite;
+}
+
+@keyframes badge-legendaire-sheen {
+    0%, 100% { opacity: 0.25; transform: translate3d(-75%, 0, 0); }
+    50% { opacity: 0.78; transform: translate3d(75%, 0, 0); }
+}
+
+@keyframes badge-legendaire-twin {
+    0%, 34% { transform: translate3d(-165%, 0, 0) skewX(-24deg); opacity: 0; }
+    44% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { transform: translate3d(295%, 0, 0) skewX(-24deg); opacity: 0; }
+}
+
+/* Tier 7: Ultra Légendaire — holographic prismatic multi-band sweep + starlight glint */
+.modal-content .rarity-badge.anim-ultra_legendaire::before {
+    top: -20%;
+    left: -60%;
+    width: 220%;
+    height: 140%;
+    background: linear-gradient(
+        115deg,
+        rgba(255, 0, 204, 0.28) 0%,
+        rgba(85, 85, 255, 0.32) 22%,
+        rgba(0, 229, 255, 0.38) 42%,
+        rgba(255, 215, 0, 0.3) 62%,
+        rgba(255, 0, 204, 0.32) 82%,
+        rgba(0, 204, 255, 0.26) 100%
+    );
+    z-index: 0;
+    animation: badge-ultra-iridescent 4.2s ease-in-out infinite alternate;
+}
+
+.modal-content .rarity-badge.anim-ultra_legendaire::after {
+    top: -25%;
+    left: 0;
+    width: 68%;
+    height: 150%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(0, 229, 255, 0.42) 24%,
+        rgba(255, 255, 255, 0.88) 44%,
+        rgba(255, 190, 255, 0.56) 54%,
+        rgba(255, 235, 150, 0.45) 68%,
+        transparent 88%
+    );
+    z-index: 1;
+    transform: translate3d(-170%, 0, 0) skewX(-26deg);
+    animation: badge-ultra-starlight 3.2s cubic-bezier(0.24, 0.8, 0.34, 1) infinite;
+}
+
+@keyframes badge-ultra-iridescent {
+    0% { transform: translate3d(-18%, 0, 0); opacity: 0.48; }
+    50% { opacity: 0.82; }
+    100% { transform: translate3d(18%, 0, 0); opacity: 0.55; }
+}
+
+@keyframes badge-ultra-starlight {
+    0%, 28% { transform: translate3d(-170%, 0, 0) skewX(-26deg); opacity: 0; }
+    38% { opacity: 1; }
+    86% { opacity: 1; }
+    100% { transform: translate3d(310%, 0, 0) skewX(-26deg); opacity: 0; }
+}
+
+/* Tier 8: Fondateur — imperial champagne-gold & platinum cross-glint + regal luster */
+.modal-content .rarity-badge.anim-fondateur::before {
+    top: -15%;
+    left: -50%;
+    width: 200%;
+    height: 130%;
+    background: linear-gradient(
+        110deg,
+        transparent 12%,
+        rgba(218, 165, 32, 0.3) 34%,
+        rgba(255, 248, 220, 0.55) 48%,
+        rgba(229, 228, 226, 0.48) 58%,
+        rgba(255, 215, 0, 0.28) 72%,
+        transparent 88%
+    );
+    z-index: 0;
+    animation: badge-fondateur-luster 4.8s ease-in-out infinite;
+}
+
+.modal-content .rarity-badge.anim-fondateur::after {
+    top: -25%;
+    left: 0;
+    width: 64%;
+    height: 150%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 248, 220, 0.5) 28%,
+        rgba(255, 255, 255, 0.88) 46%,
+        rgba(229, 228, 226, 0.62) 60%,
+        transparent 86%
+    );
+    z-index: 1;
+    transform: translate3d(290%, 0, 0) skewX(26deg);
+    animation: badge-fondateur-crossglint 3.6s cubic-bezier(0.25, 0.78, 0.35, 1) infinite;
+}
+
+@keyframes badge-fondateur-luster {
+    0%, 100% { transform: translate3d(-26%, 0, 0); opacity: 0.42; }
+    50% { transform: translate3d(26%, 0, 0); opacity: 0.84; }
+}
+
+@keyframes badge-fondateur-crossglint {
+    0%, 30% { transform: translate3d(290%, 0, 0) skewX(26deg); opacity: 0; }
+    40% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { transform: translate3d(-175%, 0, 0) skewX(26deg); opacity: 0; }
+}
+
+
+/* ==========================================================================
+   2. MINIMIZED GRID CARDS — Scroll-Paused, Viewport-Gated, 8 Unique Tiers
+   ========================================================================== */
+
+.beer-grid .beer-card[class*="card-rarity-"] {
+    --card-fx-opacity: 1;
+}
+
+/* Keep card media & typography crisp above ::before ambient foil layer */
+.beer-grid .beer-card[class*="card-rarity-"] > .beer-image-container,
+.beer-grid .beer-card[class*="card-rarity-"] > .beer-info {
+    position: relative;
+    z-index: 1;
+}
+
+/* Allocate GPU promotion ONLY on visible rarity cards */
+.beer-grid .beer-card.card-in-view[class*="card-rarity-"]::before,
+.beer-grid .beer-card.card-in-view[class*="card-rarity-"]::after {
+    will-change: transform, opacity;
+}
+
+/* Anti-"foire visuelle": freeze all card shimmer/foil layers while scrolling */
+.is-scrolling .beer-grid .beer-card::before,
+.is-scrolling .beer-grid .beer-card::after {
+    animation-play-state: paused !important;
+}
+
+/* --- 1. COMMUN: Ultra-calm soft emerald top-rim breath + crisp hover rim --- */
+.beer-grid .beer-card.card-rarity-commun.card-in-view::before,
+.beer-grid .beer-card.card-rarity-commun:hover::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    width: auto;
+    height: 42%;
+    background: radial-gradient(
+        ellipse 90% 72% at 50% -10%,
+        rgba(46, 204, 113, 0.5) 0%,
+        rgba(46, 204, 113, 0.12) 48%,
+        transparent 74%
+    );
+    pointer-events: none;
+    z-index: 0;
+    animation: card-commun-breath 9.5s ease-in-out infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+.beer-grid .beer-card.card-rarity-commun:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(46, 204, 113, 0.55), 0 0 14px rgba(46, 204, 113, 0.22);
+}
+
+@keyframes card-commun-breath {
+    0%, 100% {
+        opacity: calc(0.08 * var(--card-fx-opacity, 1));
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        opacity: calc(0.22 * var(--card-fx-opacity, 1));
+        transform: translate3d(0, 0, 0) scale(1.03);
+    }
+}
+
+/* --- 2. RARE: Sleek razor-thin diagonal sapphire glint sweep (~82% rest) --- */
+.beer-grid .beer-card.card-rarity-rare.card-in-view::after,
+.beer-grid .beer-card.card-rarity-rare:hover::after {
+    content: '';
+    position: absolute;
+    top: -15%;
+    left: 0;
+    width: 30%;
+    height: 130%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(52, 152, 219, 0.08) 34%,
+        rgba(170, 226, 255, 0.30) 50%,
+        rgba(52, 152, 219, 0.08) 66%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 2;
+    transform: translate3d(-200%, 0, 0) skewX(-22deg);
+    animation: card-rare-glint 10s cubic-bezier(0.25, 0.8, 0.35, 1) infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+@keyframes card-rare-glint {
+    0%, 82% {
+        transform: translate3d(-200%, 0, 0) skewX(-22deg);
+        opacity: 0;
+    }
+    85% { opacity: calc(0.9 * var(--card-fx-opacity, 1)); }
+    96% { opacity: calc(0.9 * var(--card-fx-opacity, 1)); }
+    100% {
+        transform: translate3d(480%, 0, 0) skewX(-22deg);
+        opacity: 0;
+    }
+}
+
+/* --- 3. SUPER RARE: Twin crisp icy-cyan diagonal glint + frosty top sheen --- */
+.beer-grid .beer-card.card-rarity-super_rare.card-in-view::before,
+.beer-grid .beer-card.card-rarity-super_rare:hover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    background:
+        radial-gradient(circle at 12% 8%, rgba(0, 229, 255, 0.30) 0%, rgba(0, 188, 212, 0.08) 36%, transparent 62%),
+        radial-gradient(circle at 90% 10%, rgba(190, 252, 255, 0.18) 0%, transparent 44%);
+    pointer-events: none;
+    z-index: 0;
+    animation: card-super-rare-frost 8s ease-in-out infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+.beer-grid .beer-card.card-rarity-super_rare.card-in-view::after,
+.beer-grid .beer-card.card-rarity-super_rare:hover::after {
+    content: '';
+    position: absolute;
+    top: -15%;
+    left: 0;
+    width: 48%;
+    height: 130%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(0, 212, 255, 0.10) 18%,
+        rgba(185, 252, 255, 0.36) 27%,
+        transparent 36%,
+        transparent 56%,
+        rgba(0, 188, 212, 0.12) 66%,
+        rgba(225, 255, 255, 0.28) 74%,
+        transparent 85%
+    );
+    pointer-events: none;
+    z-index: 2;
+    transform: translate3d(-180%, 0, 0) skewX(-22deg);
+    animation: card-super-rare-glint 8.5s cubic-bezier(0.22, 0.85, 0.35, 1) infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+@keyframes card-super-rare-frost {
+    0%, 100% {
+        opacity: calc(0.28 * var(--card-fx-opacity, 1));
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        opacity: calc(0.70 * var(--card-fx-opacity, 1));
+        transform: translate3d(0, 0, 0) scale(1.04);
+    }
+}
+
+@keyframes card-super-rare-glint {
+    0%, 76% {
+        transform: translate3d(-180%, 0, 0) skewX(-22deg);
+        opacity: 0;
+    }
+    79% { opacity: calc(0.92 * var(--card-fx-opacity, 1)); }
+    96% { opacity: calc(0.92 * var(--card-fx-opacity, 1)); }
+    100% {
+        transform: translate3d(360%, 0, 0) skewX(-22deg);
+        opacity: 0;
+    }
+}
+
+/* --- 4. ÉPIQUE: Mystic violet silk ribbon + breathing violet corner nebula --- */
+.beer-grid .beer-card.card-rarity-epique.card-in-view::before,
+.beer-grid .beer-card.card-rarity-epique:hover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    background:
+        radial-gradient(ellipse 76% 60% at 88% 12%, rgba(192, 118, 224, 0.34) 0%, rgba(155, 89, 182, 0.10) 42%, transparent 70%),
+        radial-gradient(ellipse 65% 55% at 14% 88%, rgba(142, 68, 173, 0.24) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+    animation: card-epique-nebula 6s ease-in-out infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+.beer-grid .beer-card.card-rarity-epique.card-in-view::after,
+.beer-grid .beer-card.card-rarity-epique:hover::after {
+    content: '';
+    position: absolute;
+    top: -18%;
+    left: 0;
+    width: 58%;
+    height: 136%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(155, 89, 182, 0.10) 24%,
+        rgba(225, 175, 255, 0.32) 47%,
+        rgba(255, 255, 255, 0.24) 53%,
+        rgba(155, 89, 182, 0.10) 74%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 2;
+    transform: translate3d(-170%, 0, 0) skewX(-20deg);
+    animation: card-epique-silk 7.2s ease-in-out infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+@keyframes card-epique-nebula {
+    0%, 100% {
+        opacity: calc(0.35 * var(--card-fx-opacity, 1));
+        transform: scale(1);
+    }
+    50% {
+        opacity: calc(0.86 * var(--card-fx-opacity, 1));
+        transform: scale(1.05);
+    }
+}
+
+@keyframes card-epique-silk {
+    0%, 66% {
+        transform: translate3d(-170%, 0, 0) skewX(-20deg);
+        opacity: 0;
+    }
+    70% { opacity: calc(0.9 * var(--card-fx-opacity, 1)); }
+    95% { opacity: calc(0.9 * var(--card-fx-opacity, 1)); }
+    100% {
+        transform: translate3d(320%, 0, 0) skewX(-20deg);
+        opacity: 0;
+    }
+}
+
+/* --- 5. MYTHIQUE: Fiery crimson-orange forged sheen + rising vertical ember heat --- */
+.beer-grid .beer-card.card-rarity-mythique.card-in-view::before,
+.beer-grid .beer-card.card-rarity-mythique:hover::before {
+    content: '';
+    position: absolute;
+    left: -8%;
+    right: -8%;
+    bottom: -8%;
+    top: auto;
+    width: auto;
+    height: 68%;
+    background:
+        radial-gradient(ellipse 85% 75% at 50% 100%, rgba(255, 96, 12, 0.38) 0%, rgba(231, 76, 60, 0.22) 44%, transparent 74%),
+        radial-gradient(circle at 26% 76%, rgba(255, 192, 92, 0.24) 0%, transparent 28%),
+        radial-gradient(circle at 74% 70%, rgba(255, 132, 48, 0.20) 0%, transparent 26%);
+    pointer-events: none;
+    z-index: 0;
+    animation: card-mythique-heat 4.8s ease-in-out infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+.beer-grid .beer-card.card-rarity-mythique.card-in-view::after,
+.beer-grid .beer-card.card-rarity-mythique:hover::after {
+    content: '';
+    position: absolute;
+    top: -18%;
+    left: 0;
+    width: 60%;
+    height: 136%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(231, 76, 60, 0.12) 22%,
+        rgba(255, 148, 56, 0.34) 47%,
+        rgba(255, 228, 175, 0.28) 54%,
+        rgba(231, 76, 60, 0.12) 76%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 2;
+    transform: translate3d(-170%, 0, 0) skewX(-22deg);
+    animation: card-mythique-forge 5.6s ease-in-out infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+@keyframes card-mythique-heat {
+    0%, 100% {
+        opacity: calc(0.35 * var(--card-fx-opacity, 1));
+        transform: translate3d(0, 10%, 0) scaleY(0.95);
+    }
+    50% {
+        opacity: calc(0.86 * var(--card-fx-opacity, 1));
+        transform: translate3d(0, -6%, 0) scaleY(1.06);
+    }
+}
+
+@keyframes card-mythique-forge {
+    0%, 58% {
+        transform: translate3d(-170%, 0, 0) skewX(-22deg);
+        opacity: 0;
+    }
+    64% { opacity: calc(0.94 * var(--card-fx-opacity, 1)); }
+    94% { opacity: calc(0.94 * var(--card-fx-opacity, 1)); }
+    100% {
+        transform: translate3d(320%, 0, 0) skewX(-22deg);
+        opacity: 0;
+    }
+}
+
+/* --- 6. LÉGENDAIRE: Rich metallic golden double-ribbon foil + solar crown halo --- */
+.beer-grid .beer-card.card-rarity-legendaire.card-in-view::before,
+.beer-grid .beer-card.card-rarity-legendaire:hover::before {
+    content: '';
+    position: absolute;
+    inset: -8%;
+    width: auto;
+    height: auto;
+    background:
+        radial-gradient(circle at 50% 18%, rgba(255, 215, 0, 0.34) 0%, rgba(243, 156, 18, 0.16) 36%, transparent 66%),
+        radial-gradient(ellipse 75% 45% at 50% 0%, rgba(255, 245, 180, 0.28) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+    animation: card-legendaire-halo 4.4s ease-in-out infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+.beer-grid .beer-card.card-rarity-legendaire.card-in-view::after,
+.beer-grid .beer-card.card-rarity-legendaire:hover::after {
+    content: '';
+    position: absolute;
+    top: -18%;
+    left: 0;
+    width: 68%;
+    height: 136%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(243, 156, 18, 0.14) 16%,
+        rgba(255, 232, 130, 0.40) 26%,
+        rgba(255, 250, 215, 0.44) 31%,
+        rgba(243, 156, 18, 0.12) 40%,
+        transparent 48%,
+        rgba(255, 215, 0, 0.16) 58%,
+        rgba(255, 244, 185, 0.34) 68%,
+        rgba(243, 156, 18, 0.12) 78%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 2;
+    transform: translate3d(-165%, 0, 0) skewX(-22deg);
+    animation: card-legendaire-foil 4.8s cubic-bezier(0.25, 0.75, 0.35, 1) infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+@keyframes card-legendaire-halo {
+    0%, 100% {
+        opacity: calc(0.40 * var(--card-fx-opacity, 1));
+        transform: scale(0.96);
+    }
+    50% {
+        opacity: calc(0.90 * var(--card-fx-opacity, 1));
+        transform: scale(1.06);
+    }
+}
+
+@keyframes card-legendaire-foil {
+    0%, 50% {
+        transform: translate3d(-165%, 0, 0) skewX(-22deg);
+        opacity: 0;
+    }
+    56% { opacity: calc(0.96 * var(--card-fx-opacity, 1)); }
+    94% { opacity: calc(0.96 * var(--card-fx-opacity, 1)); }
+    100% {
+        transform: translate3d(305%, 0, 0) skewX(-22deg);
+        opacity: 0;
+    }
+}
+
+/* --- 7. ULTRA LÉGENDAIRE: True TCG holographic rainbow-prism foil + rotating prism --- */
+.beer-grid .beer-card.card-rarity-ultra_legendaire.card-in-view::before,
+.beer-grid .beer-card.card-rarity-ultra_legendaire:hover::before {
+    content: '';
+    position: absolute;
+    inset: -65%;
+    width: auto;
+    height: auto;
+    background: conic-gradient(
+        from 0deg,
+        rgba(255, 0, 204, 0.20) 0deg,
+        rgba(51, 51, 255, 0.16) 72deg,
+        rgba(0, 204, 255, 0.22) 144deg,
+        rgba(255, 215, 0, 0.16) 216deg,
+        rgba(255, 0, 204, 0.18) 288deg,
+        rgba(255, 0, 204, 0.20) 360deg
+    );
+    pointer-events: none;
+    z-index: 0;
+    animation: card-ultra-prism-spin 11s linear infinite reverse;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+.beer-grid .beer-card.card-rarity-ultra_legendaire.card-in-view::after,
+.beer-grid .beer-card.card-rarity-ultra_legendaire:hover::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    left: 0;
+    width: 78%;
+    height: 140%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 0, 204, 0.16) 18%,
+        rgba(88, 86, 255, 0.22) 32%,
+        rgba(0, 224, 255, 0.28) 46%,
+        rgba(255, 255, 255, 0.36) 52%,
+        rgba(255, 215, 0, 0.22) 64%,
+        rgba(255, 0, 204, 0.16) 80%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 2;
+    transform: translate3d(-160%, 0, 0) skewX(-24deg);
+    animation: card-ultra-holo 4.0s cubic-bezier(0.28, 0.72, 0.32, 1) infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+@keyframes card-ultra-prism-spin {
+    0% {
+        transform: rotate(0deg) translateZ(0);
+        opacity: calc(0.72 * var(--card-fx-opacity, 1));
+    }
+    50% {
+        transform: rotate(180deg) translateZ(0);
+        opacity: calc(0.95 * var(--card-fx-opacity, 1));
+    }
+    100% {
+        transform: rotate(360deg) translateZ(0);
+        opacity: calc(0.72 * var(--card-fx-opacity, 1));
+    }
+}
+
+@keyframes card-ultra-holo {
+    0%, 40% {
+        transform: translate3d(-160%, 0, 0) skewX(-24deg);
+        opacity: 0;
+    }
+    48% { opacity: calc(0.98 * var(--card-fx-opacity, 1)); }
+    92% { opacity: calc(0.98 * var(--card-fx-opacity, 1)); }
+    100% {
+        transform: translate3d(295%, 0, 0) skewX(-24deg);
+        opacity: 0;
+    }
+}
+
+/* --- 8. FONDATEUR: Imperial champagne-gold & platinum sheen + rotating starburst --- */
+.beer-grid .beer-card.card-rarity-fondateur.card-in-view::before,
+.beer-grid .beer-card.card-rarity-fondateur:hover::before {
+    content: '';
+    position: absolute;
+    inset: -65%;
+    width: auto;
+    height: auto;
+    background: conic-gradient(
+        from 0deg,
+        rgba(255, 215, 0, 0.20) 0deg,
+        transparent 22deg,
+        rgba(255, 248, 220, 0.22) 45deg,
+        transparent 68deg,
+        rgba(218, 165, 32, 0.18) 90deg,
+        transparent 115deg,
+        rgba(229, 228, 226, 0.20) 150deg,
+        transparent 180deg,
+        rgba(255, 215, 0, 0.22) 210deg,
+        transparent 240deg,
+        rgba(255, 248, 220, 0.20) 270deg,
+        transparent 300deg,
+        rgba(218, 165, 32, 0.18) 330deg,
+        transparent 360deg
+    );
+    pointer-events: none;
+    z-index: 0;
+    animation: card-fondateur-starburst 14s linear infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+.beer-grid .beer-card.card-rarity-fondateur.card-in-view::after,
+.beer-grid .beer-card.card-rarity-fondateur:hover::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    left: 0;
+    width: 74%;
+    height: 140%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(218, 165, 32, 0.14) 18%,
+        rgba(255, 248, 220, 0.42) 36%,
+        rgba(255, 255, 255, 0.36) 44%,
+        rgba(255, 215, 0, 0.26) 58%,
+        rgba(229, 228, 226, 0.30) 74%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 2;
+    transform: translate3d(295%, 0, 0) skewX(24deg);
+    animation: card-fondateur-sheen 4.2s cubic-bezier(0.25, 0.78, 0.34, 1) infinite;
+    animation-delay: var(--card-anim-delay, 0s);
+}
+
+@keyframes card-fondateur-starburst {
+    0% {
+        transform: rotate(0deg) translateZ(0);
+        opacity: calc(0.65 * var(--card-fx-opacity, 1));
+    }
+    50% {
+        transform: rotate(180deg) translateZ(0);
+        opacity: calc(0.92 * var(--card-fx-opacity, 1));
+    }
+    100% {
+        transform: rotate(360deg) translateZ(0);
+        opacity: calc(0.65 * var(--card-fx-opacity, 1));
+    }
+}
+
+@keyframes card-fondateur-sheen {
+    0%, 42% {
+        transform: translate3d(295%, 0, 0) skewX(24deg);
+        opacity: 0;
+    }
+    50% { opacity: calc(0.96 * var(--card-fx-opacity, 1)); }
+    92% { opacity: calc(0.96 * var(--card-fx-opacity, 1)); }
+    100% {
+        transform: translate3d(-165%, 0, 0) skewX(24deg);
+        opacity: 0;
+    }
+}
+
+
+/* ==========================================================================
+   3. MODE & VIEW POLISH (List View, Liquid Glass, Flat, Nothing OS)
+   ========================================================================== */
+
+/* List View: tone opacity down (~0.65x) so rows stay clean and scannable */
+.beer-grid.view-list .beer-card[class*="card-rarity-"] {
+    --card-fx-opacity: 0.65;
+}
+
+/* Ensure wide horizontal list cards stay fully covered during 360deg rotation */
+.beer-grid.view-list .beer-card.card-rarity-ultra_legendaire.card-in-view::before,
+.beer-grid.view-list .beer-card.card-rarity-ultra_legendaire:hover::before,
+.beer-grid.view-list .beer-card.card-rarity-fondateur.card-in-view::before,
+.beer-grid.view-list .beer-card.card-rarity-fondateur:hover::before {
+    inset: -260% -35%;
+}
+
+/* Liquid Glass: preserve glass translucency & specular rim while showing rarity FX */
+body.card-style-glass .beer-grid .beer-card[class*="card-rarity-"] {
+    box-shadow: var(--lg-card-specular), var(--lg-card-shadow);
+}
+
+body.card-style-glass .beer-grid .beer-card[class*="card-rarity-"]:hover {
+    box-shadow: var(--lg-card-specular), 0 14px 34px rgba(0, 0, 0, 0.48);
+}
+
+body.card-style-glass .beer-grid .beer-card.card-rarity-commun:hover {
+    box-shadow: var(--lg-card-specular), 0 14px 34px rgba(0, 0, 0, 0.48), 0 0 14px rgba(46, 204, 113, 0.24);
+}
+
+/* Flat (Matte): zero shadow, zero shiny glint, restrained matte rarity tint */
+body.card-style-flat .beer-grid .beer-card[class*="card-rarity-"] {
+    --card-fx-opacity: 0.34;
+    box-shadow: none !important;
+}
+
+body.card-style-flat .beer-grid .beer-card[class*="card-rarity-"]::after {
+    display: none !important;
+}
+
+body.card-style-flat .beer-grid .beer-card.card-rarity-ultra_legendaire.card-in-view::before,
+body.card-style-flat .beer-grid .beer-card.card-rarity-ultra_legendaire:hover::before,
+body.card-style-flat .beer-grid .beer-card.card-rarity-fondateur.card-in-view::before,
+body.card-style-flat .beer-grid .beer-card.card-rarity-fondateur:hover::before {
+    inset: 0;
+    animation: none;
+    opacity: 0.28;
+}
+
+/* Nothing OS: dot-matrix architectural minimalism, restrained subtle edge accent */
+body.card-style-nothing .beer-grid .beer-card[class*="card-rarity-"] {
+    --card-fx-opacity: 0.22;
+    box-shadow: none !important;
+}
+
+body.card-style-nothing .beer-grid .beer-card[class*="card-rarity-"]::after {
+    display: none !important;
+}
+
+body.card-style-nothing .beer-grid .beer-card.card-rarity-ultra_legendaire.card-in-view::before,
+body.card-style-nothing .beer-grid .beer-card.card-rarity-ultra_legendaire:hover::before,
+body.card-style-nothing .beer-grid .beer-card.card-rarity-fondateur.card-in-view::before,
+body.card-style-nothing .beer-grid .beer-card.card-rarity-fondateur:hover::before {
+    inset: 0 0 auto 0;
+    height: 32%;
+    animation: none;
+    opacity: 0.22;
+}
+
+
+/* ==========================================================================
+   4. PERFORMANCE & ACCESSIBILITY GUARDS
+   ========================================================================== */
+
+body.perf-low-end .beer-grid .beer-card[class*="card-rarity-"]::before,
+body.perf-low-end .beer-grid .beer-card[class*="card-rarity-"]::after,
+body.reduced-motion .beer-grid .beer-card[class*="card-rarity-"]::before,
+body.reduced-motion .beer-grid .beer-card[class*="card-rarity-"]::after,
+.beer-grid .beer-card.stop-animations[class*="card-rarity-"]::before,
+.beer-grid .beer-card.stop-animations[class*="card-rarity-"]::after {
+    animation: none !important;
+    display: none !important;
+    will-change: auto !important;
+}
+
+body.perf-low-end .modal-content .rarity-badge[class*="anim-"],
+body.reduced-motion .modal-content .rarity-badge[class*="anim-"],
+.modal-content .rarity-badge.stop-animations[class*="anim-"] {
+    animation: none !important;
+    will-change: auto !important;
+}
+
+body.perf-low-end .modal-content .rarity-badge[class*="anim-"]::before,
+body.perf-low-end .modal-content .rarity-badge[class*="anim-"]::after,
+body.reduced-motion .modal-content .rarity-badge[class*="anim-"]::before,
+body.reduced-motion .modal-content .rarity-badge[class*="anim-"]::after,
+.modal-content .rarity-badge.stop-animations[class*="anim-"]::before,
+.modal-content .rarity-badge.stop-animations[class*="anim-"]::after {
+    animation: none !important;
+    display: none !important;
+    will-change: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .beer-grid .beer-card[class*="card-rarity-"]::before,
+    .beer-grid .beer-card[class*="card-rarity-"]::after {
+        animation: none !important;
+        display: none !important;
+        will-change: auto !important;
+    }
+
+    .modal-content .rarity-badge[class*="anim-"] {
+        animation: none !important;
+        will-change: auto !important;
+    }
+
+    .modal-content .rarity-badge[class*="anim-"]::before,
+    .modal-content .rarity-badge[class*="anim-"]::after {
+        animation: none !important;
+        display: none !important;
+        will-change: auto !important;
+    }
+}
