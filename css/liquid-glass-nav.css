@@ -176,6 +176,65 @@ body.card-style-glass .update-toast {
     border: 1px solid var(--lg-border-strong) !important;
 }
 
+/* Override style.css conic-gradient background-image bleed on glass high-rarity modals */
+body.card-style-glass .modal-content.modal-rarity-ultra_legendaire,
+body.card-style-glass .modal-content.modal-rarity-fondateur {
+    background-image: none !important;
+    background: var(--lg-modal-surface) !important;
+}
+
+body.card-style-glass .modal-content.lg-has-backdrop.modal-rarity-ultra_legendaire,
+body.card-style-glass .modal-content.lg-has-backdrop.modal-rarity-fondateur {
+    background: transparent !important;
+}
+
+body.card-style-glass .modal-content.modal-rarity-ultra_legendaire {
+    border: 1.5px solid rgba(217, 119, 255, 0.85) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 220, 255, 0.52),
+        0 0 26px rgba(201, 75, 255, 0.28),
+        0 28px 70px rgba(0, 0, 0, 0.55) !important;
+}
+
+body.card-style-glass .modal-content.modal-rarity-fondateur {
+    border: 1.5px solid rgba(255, 215, 0, 0.88) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 248, 220, 0.62),
+        0 0 26px rgba(255, 215, 0, 0.28),
+        0 28px 70px rgba(0, 0, 0, 0.55) !important;
+}
+
+body.card-style-glass .modal-content.lg-has-backdrop.modal-rarity-ultra_legendaire {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 220, 255, 0.52),
+        inset 0 0 20px rgba(201, 75, 255, 0.14) !important;
+}
+
+body.card-style-glass .modal-content.lg-has-backdrop.modal-rarity-fondateur {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 248, 220, 0.62),
+        inset 0 0 20px rgba(255, 215, 0, 0.14) !important;
+}
+
+/* Ensure crisp dark-ink contrast inside light-mode glass toasts */
+[data-color-scheme="light"] body.card-style-glass .achievement-toast,
+[data-color-scheme="light"] body.card-style-glass .update-toast {
+    color: var(--text-primary, #1c1917) !important;
+}
+
+[data-color-scheme="light"] body.card-style-glass .achievement-toast .ach-title {
+    color: var(--text-primary, #1c1917) !important;
+}
+
+[data-color-scheme="light"] body.card-style-glass .achievement-toast .ach-label {
+    text-shadow: none !important;
+    filter: brightness(0.74) contrast(1.15);
+}
+
+[data-color-scheme="light"] body.card-style-glass .achievement-toast .ach-desc {
+    color: var(--text-secondary, #57534e) !important;
+}
+
 /* --------------------------------------------------------------------------
    Content Layer (Clean, legible, subtly elevated tonal surfaces)
    -------------------------------------------------------------------------- */
