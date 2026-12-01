@@ -7,6 +7,7 @@
 
 import * as Storage from './storage.js';
 import * as LiquidGlass from './liquid-glass.js';
+import { syncNavPill } from './nav-pill.js';
 
 // ============================== //
 // Customizable CSS Variables     //
@@ -486,6 +487,7 @@ export function applyCardStyle(styleKey = Storage.getPreference('pref_card_style
             LiquidGlass.disableLiquidGlass();
         }
     }
+    syncNavPill(true);
 }
 
 export function applyReducedMotion(enabled = Storage.getPreference('pref_reduced_motion', false)) {
@@ -510,6 +512,8 @@ export function applyNavCustomization() {
 
     const busTab = document.querySelector('.nav-item[data-view="drunk"]');
     if (busTab) busTab.style.display = (hideBus || isDiscovery) ? 'none' : 'flex';
+
+    syncNavPill(true);
 }
 
 export function applyAllCustomizations() {

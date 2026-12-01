@@ -16,6 +16,7 @@ import { updateWidgetData } from './widget-bridge.js';
 import * as CrashLogger from './crashLogger.js';
 import * as Deduplicator from './deduplicator.js';
 import * as Theme from './theme.js';
+import * as NavPill from './nav-pill.js';
 import * as Utils from './utils.js';
 import { Recommendation } from './recommendation.js';
 
@@ -140,6 +141,7 @@ window.addEventListener('beerdex:rust-ready', () => {
     if (!_appHeaderRef || !shell || shell === _appHeaderRef) return;
     _appHeaderRef = shell;
     setupEventListeners();
+    NavPill.initNavPill();
     UI.initHeaderParty();
     if (state.beers.length) renderCurrentView();
 });
@@ -184,6 +186,7 @@ async function init() {
             document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === startView));
         }
         Theme.applyNavCustomization();
+        NavPill.initNavPill();
 
         // Show skeleton loading immediately
         showSkeletonLoading(document.getElementById('main-content'));

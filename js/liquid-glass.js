@@ -12,8 +12,7 @@ const _filterCache = new Map();
 
 let _mapCanvas = null;
 let _mapCtx = null;
-let _innerCanvas = null;
-let _innerCtx = null;
+let _mapImageData = null;
 
 let _active = false;
 let _quality = 'full'; // 'full' (SVG refraction on modals + bars) | 'light' (fast GPU blur on modals)
@@ -27,69 +26,69 @@ const _styledEls = new Set();
 const GLASS_TARGETS_FULL = [
     {
         selector: '.bottom-nav',
-        depth: 12,
-        strength: 70,
-        chromaticAberration: 5,
-        blur: 2,
-        saturate: 1.75,
-        brightness: 1.08
+        depth: 11,
+        strength: 58,
+        chromaticAberration: 3,
+        blur: 2.5,
+        saturate: 1.78,
+        brightness: 1.06
     },
     {
         selector: '.app-header',
-        depth: 12,
-        strength: 72,
-        chromaticAberration: 5,
-        blur: 2,
-        saturate: 1.78,
-        brightness: 1.08
+        depth: 11,
+        strength: 60,
+        chromaticAberration: 3,
+        blur: 2.5,
+        saturate: 1.8,
+        brightness: 1.06
     },
     {
         selector: '.search-bar:not(.hidden)',
         depth: 9,
-        strength: 52,
-        chromaticAberration: 3,
+        strength: 46,
+        chromaticAberration: 2,
         blur: 3,
-        saturate: 1.65,
-        brightness: 1.06
+        saturate: 1.68,
+        brightness: 1.05
     },
     {
         selector: '.modal-content, .modal-dialog',
-        depth: 15,
-        strength: 78,
-        chromaticAberration: 5,
-        blur: 3,
+        depth: 14,
+        strength: 66,
+        chromaticAberration: 3,
+        blur: 3.5,
         saturate: 1.8,
-        brightness: 1.07
+        brightness: 1.05
     }
 ];
 
 const GLASS_TARGETS_LIGHT = [
     {
         selector: '.bottom-nav',
-        depth: 12,
-        strength: 70,
-        chromaticAberration: 5,
-        blur: 2,
-        saturate: 1.75,
-        brightness: 1.08
+        depth: 11,
+        strength: 58,
+        chromaticAberration: 3,
+        blur: 2.5,
+        saturate: 1.78,
+        brightness: 1.06
     },
     {
         selector: '.app-header',
-        depth: 12,
-        strength: 62,
+        depth: 11,
+        strength: 52,
         chromaticAberration: 0,
         blur: 2.5,
-        saturate: 1.7,
-        brightness: 1.07
+        saturate: 1.72,
+        brightness: 1.05
     },
     {
         selector: '.search-bar:not(.hidden)',
         depth: 9,
-        strength: 52,
+        strength: 44,
         chromaticAberration: 0,
         blur: 3,
         saturate: 1.65,
-        brightness: 1.06
+        brightness: 1.05
     }
 ];
 
@@ -128,47 +127,26 @@ function _cacheSet(map, key, value) {
     map.set(key, value);
 }
 
-function _fillRoundedRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(x, y, w, h, r);
-    } else {
-        const rr = Math.min(r, w / 2, h / 2);
-        ctx.moveTo(x + rr, y);
-        ctx.lineTo(x + w - rr, y);
-        ctx.arcTo(x + w, y, x + w, y + rr, rr);
-        ctx.lineTo(x + w, y + h - rr);
-        ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
-        ctx.lineTo(x + rr, y + h);
-        ctx.arcTo(x, y + h, x, y + h - rr, rr);
-        ctx.lineTo(x, y + rr);
-        ctx.arcTo(x, y, x + rr, y, rr);
-    }
-    ctx.closePath();
-    ctx.fill();
-}
-
-function _ensureMapCanvases(mapW, mapH) {
+function _ensureMapCanvas(mapW, mapH) {
     if (typeof document === 'undefined') return false;
     if (!_mapCanvas) {
         _mapCanvas = document.createElement('canvas');
         _mapCtx = _mapCanvas.getContext('2d');
-        _innerCanvas = document.createElement('canvas');
-        _innerCtx = _innerCanvas.getContext('2d');
     }
-    if (!_mapCtx || !_innerCtx) return false;
-    if (_mapCanvas.width !== mapW || _mapCanvas.height !== mapH) {
+    if (!_mapCtx) return false;
+    if (_mapCanvas.width !== mapW || _mapCanvas.height !== mapH || !_mapImageData) {
         _mapCanvas.width = mapW;
         _mapCanvas.height = mapH;
-        _innerCanvas.width = mapW;
-        _innerCanvas.height = mapH;
+        _mapImageData = _mapCtx.createImageData(mapW, mapH);
     }
     return true;
 }
 
 /**
- * Generate a cached pre-rendered PNG displacement map via Canvas 2D matching nikdelvin/liquid-glass.
- * Eliminates runtime SVG <feImage> nested SVG parsing, CSS mix-blend-mode, and SVG blur passes.
+ * Generate a cached pre-rendered PNG convex-bezel normal displacement map via Canvas 2D.
+ * Uses a rounded-rect SDF and smooth superellipse/cosine falloff on the outer bezel band
+ * of thickness `depth`, keeping the flat central interior strictly neutral (#808080) so
+ * text and icons in the center are never warped.
  */
 export function getDisplacementMap({ height, width, radius, depth }) {
     const { w, h, d, r } = _normalizeGeometry(height, width, radius, depth);
@@ -183,67 +161,76 @@ export function getDisplacementMap({ height, width, radius, depth }) {
     const cached = _mapCache.get(mapKey);
     if (cached) return cached;
 
-    const y1 = Math.ceil((mapR / mapH) * 15) / 100;
-    const y2 = Math.floor(100 - (mapR / mapH) * 15) / 100;
-    const x1 = Math.ceil((mapR / mapW) * 15) / 100;
-    const x2 = Math.floor(100 - (mapR / mapW) * 15) / 100;
+    if (_ensureMapCanvas(mapW, mapH)) {
+        const data = _mapImageData.data;
+        const hx = mapW * 0.5;
+        const hy = mapH * 0.5;
+        const rc = Math.min(mapR, hx, hy);
+        const bx = hx - rc;
+        const by = hy - rc;
+        const invD = 1 / mapD;
 
-    if (_ensureMapCanvases(mapW, mapH)) {
-        const inner = _innerCtx;
-        inner.filter = 'none';
-        inner.globalCompositeOperation = 'source-over';
-        inner.fillStyle = '#000080';
-        inner.fillRect(0, 0, mapW, mapH);
+        for (let y = 0; y < mapH; y++) {
+            const cy = (y + 0.5) - hy;
+            const ay = cy < 0 ? -cy : cy;
+            const qy = ay - by;
+            const outY = qy > 0 ? qy : 0;
+            const sy = cy >= 0 ? 1 : -1;
 
-        inner.globalCompositeOperation = 'screen';
-        const gradY = inner.createLinearGradient(0, mapH * y1, 0, mapH * y2);
-        gradY.addColorStop(0, '#00ff00');
-        gradY.addColorStop(1, '#000000');
-        inner.fillStyle = gradY;
-        inner.fillRect(0, 0, mapW, mapH);
+            for (let x = 0; x < mapW; x++) {
+                const idx = (y * mapW + x) << 2;
+                const cx = (x + 0.5) - hx;
+                const ax = cx < 0 ? -cx : cx;
+                const qx = ax - bx;
+                const outX = qx > 0 ? qx : 0;
 
-        const gradX = inner.createLinearGradient(mapW * x1, 0, mapW * x2, 0);
-        gradX.addColorStop(0, '#ff0000');
-        gradX.addColorStop(1, '#000000');
-        inner.fillStyle = gradX;
-        inner.fillRect(0, 0, mapW, mapH);
+                const outsideDist = (outX > 0 || outY > 0) ? Math.hypot(outX, outY) : 0;
+                const insideDist = Math.min(qx > qy ? qx : qy, 0);
+                const distFromEdge = -(outsideDist + insideDist - rc);
 
-        inner.globalCompositeOperation = 'source-over';
-        inner.filter = `blur(${mapD}px)`;
-        inner.fillStyle = '#808080';
-        _fillRoundedRect(inner, mapD, mapD, mapW - 2 * mapD, mapH - 2 * mapD, mapR);
-        inner.filter = 'none';
+                if (distFromEdge >= mapD || distFromEdge < -1.5) {
+                    data[idx] = 128;
+                    data[idx + 1] = 128;
+                    data[idx + 2] = 128;
+                    data[idx + 3] = 255;
+                    continue;
+                }
 
-        const main = _mapCtx;
-        main.filter = 'none';
-        main.fillStyle = '#808080';
-        main.fillRect(0, 0, mapW, mapH);
-        main.filter = 'blur(2px)';
-        main.drawImage(_innerCanvas, 0, 0);
-        main.filter = 'none';
+                let gx = 0;
+                let gy = 0;
+                if (outX > 0 || outY > 0) {
+                    const invLen = outsideDist > 1e-6 ? 1 / outsideDist : 0;
+                    gx = (cx >= 0 ? 1 : -1) * outX * invLen;
+                    gy = sy * outY * invLen;
+                } else if (qx > qy) {
+                    gx = cx >= 0 ? 1 : -1;
+                } else {
+                    gy = sy;
+                }
 
+                // Smooth convex superellipse/cosine bezel falloff (1 at outer rim -> 0 at flat plateau)
+                const t = distFromEdge <= 0 ? 0 : distFromEdge * invD;
+                const curvedT = Math.pow(t, 0.78);
+                const mag = Math.pow(0.5 * (1 + Math.cos(Math.PI * curvedT)), 1.15);
+
+                // Inward normal (-gx, -gy) bends background rays smoothly around the curved edge
+                const rVal = Math.round(128 - gx * mag * 127);
+                const gVal = Math.round(128 - gy * mag * 127);
+                data[idx] = rVal < 0 ? 0 : (rVal > 255 ? 255 : rVal);
+                data[idx + 1] = gVal < 0 ? 0 : (gVal > 255 ? 255 : gVal);
+                data[idx + 2] = 128;
+                data[idx + 3] = 255;
+            }
+        }
+
+        _mapCtx.putImageData(_mapImageData, 0, 0);
         const pngUri = _mapCanvas.toDataURL('image/png');
         _cacheSet(_mapCache, mapKey, pngUri);
         return pngUri;
     }
 
     const svg = `<svg height="${mapH}" width="${mapW}" viewBox="0 0 ${mapW} ${mapH}" xmlns="http://www.w3.org/2000/svg">
-    <style>.mix { mix-blend-mode: screen; }</style>
-    <defs>
-        <linearGradient id="Y" x1="0" x2="0" y1="${Math.round(y1 * 100)}%" y2="${Math.round(y2 * 100)}%">
-            <stop offset="0%" stop-color="#0F0" /><stop offset="100%" stop-color="#000" />
-        </linearGradient>
-        <linearGradient id="X" x1="${Math.round(x1 * 100)}%" x2="${Math.round(x2 * 100)}%" y1="0" y2="0">
-            <stop offset="0%" stop-color="#F00" /><stop offset="100%" stop-color="#000" />
-        </linearGradient>
-    </defs>
-    <rect x="0" y="0" height="${mapH}" width="${mapW}" fill="#808080" />
-    <g filter="blur(2px)">
-        <rect x="0" y="0" height="${mapH}" width="${mapW}" fill="#000080" />
-        <rect x="0" y="0" height="${mapH}" width="${mapW}" fill="url(#Y)" class="mix" />
-        <rect x="0" y="0" height="${mapH}" width="${mapW}" fill="url(#X)" class="mix" />
-        <rect x="${mapD}" y="${mapD}" height="${mapH - 2 * mapD}" width="${mapW - 2 * mapD}" fill="#808080" rx="${mapR}" ry="${mapR}" filter="blur(${mapD}px)" />
-    </g>
+    <rect x="0" y="0" height="${mapH}" width="${mapW}" rx="${mapR}" ry="${mapR}" fill="#808080" />
 </svg>`;
     const fallbackUri = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     _cacheSet(_mapCache, mapKey, fallbackUri);
@@ -267,9 +254,10 @@ function _buildColorMatrixValues(saturate, brightness) {
 
 /**
  * Generate a cached SVG displacement filter.
- * Merges blur + combined saturate/brightness matrix inside the SVG filter graph, uses fast
- * 2-pass R/GB chromatic dispersion on chrome bars, and auto-switches to 1-pass refraction
- * on very large mobile surfaces (modals) to keep frame times fast.
+ * Merges blur + combined saturate/brightness matrix inside the SVG filter graph, uses
+ * Fresnel-balanced rim chromatic dispersion (R/G/B) on chrome bars (only active on the
+ * curved outer bezel where the normal map diverges from #808080), and auto-switches to
+ * 1-pass refraction on large surfaces (modals) to keep frame times fast.
  */
 export function getDisplacementFilter({
     height,
@@ -301,13 +289,16 @@ export function getDisplacementFilter({
 
     const displacementStage = useDispersion
         ? `<feImage x="0" y="0" height="${h}" width="${w}" preserveAspectRatio="none" href="${mapHref}" result="displacementMap" />
-            <feDisplacementMap in="SourceGraphic" in2="displacementMap" scale="${str + cab * 2}" xChannelSelector="R" yChannelSelector="G" />
+            <feDisplacementMap in="SourceGraphic" in2="displacementMap" scale="${str + cab}" xChannelSelector="R" yChannelSelector="G" />
             <feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="displacedR" />
             <feDisplacementMap in="SourceGraphic" in2="displacementMap" scale="${str}" xChannelSelector="R" yChannelSelector="G" />
-            <feColorMatrix type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="displacedGB" />
-            <feBlend in="displacedR" in2="displacedGB" mode="screen" />`
+            <feColorMatrix type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="displacedG" />
+            <feDisplacementMap in="SourceGraphic" in2="displacementMap" scale="${Math.max(0, str - cab)}" xChannelSelector="R" yChannelSelector="G" />
+            <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="displacedB" />
+            <feBlend in="displacedR" in2="displacedG" mode="screen" result="displacedRG" />
+            <feBlend in="displacedRG" in2="displacedB" mode="screen" />`
         : `<feImage x="0" y="0" height="${h}" width="${w}" preserveAspectRatio="none" href="${mapHref}" result="displacementMap" />
-            <feDisplacementMap in="SourceGraphic" in2="displacementMap" scale="${cab > 0 ? str + cab : str}" xChannelSelector="R" yChannelSelector="G" />`;
+            <feDisplacementMap in="SourceGraphic" in2="displacementMap" scale="${str}" xChannelSelector="R" yChannelSelector="G" />`;
 
     const blurStage = blr > 0
         ? `\n            <feGaussianBlur stdDeviation="${blr}" edgeMode="duplicate" />`
@@ -491,14 +482,21 @@ function _ensureObservers() {
         _windowResizeBound = true;
     }
     if (!_mutationObserver && typeof MutationObserver === 'function') {
-        _mutationObserver = new MutationObserver(() => {
-            _scheduleUpdate();
+        _mutationObserver = new MutationObserver((mutations) => {
+            const relevant = mutations.some((m) => {
+                const t = m.target;
+                if (!t || !t.classList) return true;
+                if (t.classList.contains('nav-sliding-pill')) return false;
+                if (t.classList.contains('nav-item') && m.attributeName === 'class') return false;
+                return true;
+            });
+            if (relevant) _scheduleUpdate();
         });
         const bottomNav = document.querySelector('.bottom-nav');
         const modalRoot = document.getElementById('modal-container');
         const searchBar = document.getElementById('search-bar');
         if (bottomNav) {
-            _mutationObserver.observe(bottomNav, { attributes: true, subtree: true, attributeFilter: ['class'] });
+            _mutationObserver.observe(bottomNav, { attributes: true, subtree: false, attributeFilter: ['class'] });
         }
         if (modalRoot) {
             _mutationObserver.observe(modalRoot, { childList: true, attributes: true, attributeFilter: ['class'] });
