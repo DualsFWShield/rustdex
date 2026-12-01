@@ -147,13 +147,46 @@ class FeedbackEngine {
                 this._osc('square', 1046.50, 0.6, 1.5, 0.1); // C6
                 this._kick(0.6);
                 break;
-            case 'legendaire':
-            case 'ultra_legendaire': // Heavenly
-                // Arpeggio up
-                [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98].forEach((freq, i) => {
-                    this._osc('sine', freq, i * 0.1, 2.0 - (i * 0.2), 0.1);
-                });
+            case 'legendaire': // Warm golden triumphant arpeggio
                 this._kick(0);
+                [261.63, 392.00, 523.25].forEach((freq, i) => {
+                    this._osc('triangle', freq, i * 0.06, 1.35, 0.09);
+                });
+                [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51].forEach((freq, i) => {
+                    this._osc('triangle', freq, 0.08 + i * 0.09, 1.5 - i * 0.14, 0.1);
+                });
+                this._osc('sine', 1567.98, 0.62, 1.1, 0.08); // G6 warm crest
+                break;
+            case 'ultra_legendaire': // Celestial prismatic shimmer chord + rising harmonic cascade
+            case 'ultra_legendary':
+                this._kick(0);
+                this._osc('sine', 130.81, 0, 1.8, 0.14); // Deep celestial sub C3
+                [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98, 2093.00].forEach((freq, i) => {
+                    const start = i * 0.075;
+                    const dur = 1.9 - i * 0.14;
+                    this._osc('sine', freq, start, dur, 0.085);
+                    this._osc('triangle', freq * 1.004, start + 0.02, dur * 0.9, 0.04); // Shimmer detune
+                });
+                // Crystalline upper sparkle tail
+                [2349.32, 2637.02, 3135.96].forEach((freq, i) => {
+                    this._osc('sine', freq, 0.55 + i * 0.09, 0.7, 0.035);
+                });
+                break;
+            case 'fondateur': // Regal ceremonial golden bell/brass triad + sparkle
+                this._kick(0);
+                // Noble brass-like triad (D major / royal fifth)
+                [293.66, 440.00, 587.33, 739.99].forEach((freq, i) => {
+                    this._osc('sawtooth', freq, i * 0.05, 1.4, 0.045);
+                    this._osc('triangle', freq, i * 0.05, 1.5, 0.085);
+                });
+                // Ceremonial golden bell partials
+                [880.00, 1174.66, 1760.00].forEach((freq, i) => {
+                    this._osc('sine', freq, 0.18 + i * 0.11, 1.45, 0.09);
+                    this._osc('sine', freq * 2.0, 0.18 + i * 0.11, 0.7, 0.03);
+                });
+                // Platinum sparkle resolve
+                this._osc('sine', 2349.32, 0.6, 0.9, 0.04);
+                this._osc('sine', 2959.96, 0.72, 0.85, 0.035);
                 break;
         }
     }

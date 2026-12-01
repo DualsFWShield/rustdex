@@ -804,6 +804,8 @@
     "region_others": "🌍 Others",
     "reveal_creating": "⏳ Creating...",
     "reveal_new_beer": "NEW BEER UNLOCKED!",
+    "reveal_tap_continue": "Tap to continue",
+    "reveal_tap_skip": "Tap to skip",
     "scan_btn_close": "Close",
     "scan_desc": "Place the beer barcode in front of the camera.",
     "scan_title": "Scan Barcode",

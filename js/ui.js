@@ -21,6 +21,7 @@ import { updateWidgetData } from './widget-bridge.js';
 import { renderFoodPairingSection } from './pairing.js';
 import { openCompareModal } from './compare.js';
 import { openBeerPassport } from './passport.js';
+import { playRarityReveal } from './rarity-reveal.js';
 
 import {
     getModalContainer,
@@ -1079,6 +1080,8 @@ export function renderBeerDetail(beer, onSave) {
                         badge.classList.add(`anim-${beer.rarity}`);
                         window.__playedAnims.add(`${beer.id}_modal`);
                         if (window.savePlayedAnims) window.savePlayedAnims();
+                    } else {
+                        badge.dataset.noAnim = 'true';
                     }
 
                     badge.innerText = i18n.t('rarity_' + beer.rarity);
@@ -1697,162 +1700,46 @@ export function renderBeerDetail(beer, onSave) {
 
         // Premium Reveal Sequence if FIRST TIME
         if (wasLocked && beer.rarity && beer.rarity !== 'base') {
-            // Create Premium Overlay
-            const overlay = document.createElement('div');
-            overlay.className = 'reveal-overlay premium-reveal';
-
-            // Get Rarity Info
-            const rarityColors = {
-                'commun': '#2ecc71',
-                'rare': '#3498db',
-                'super_rare': '#00bcd4',
-                'epique': '#9b59b6',
-                'mythique': '#e74c3c',
-                'legendaire': '#f39c12',
-                'ultra_legendaire': '#ff00cc'
-            };
-            const particleColor = rarityColors[beer.rarity] || '#FFC000';
-            const rarityName = i18n.t('rarity_' + beer.rarity).toUpperCase();
-
-            // Construct a clone of the actual card for the reveal
             const fallbackImage = isKeg(beer.volume) ? 'images/beer/FUT.jpg' : 'images/beer/default.png';
             let displayImage = beer.image;
-            if (!displayImage || (displayImage.includes('FUT.jpg') && !isKeg(beer.volume))) {
+            if (!displayImage || isMissingImage(displayImage) || (displayImage.includes('FUT.jpg') && !isKeg(beer.volume))) {
                 displayImage = fallbackImage;
             }
             const cachedDisplayImage = _bgCachedSrc(displayImage);
             if (cachedDisplayImage) displayImage = cachedDisplayImage;
 
-            // Create Canvas for Particles
-            const canvas = document.createElement('canvas');
-            canvas.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index: 5;';
+            playRarityReveal(beer, {
+                displayImage,
+                fallbackImage,
+                isKeg: isKeg(beer.volume),
+                onComplete: () => {
+                    wrapper.classList.remove('modal-rarity-base');
+                    wrapper.classList.add(`modal-rarity-${beer.rarity}`);
 
-            overlay.innerHTML = `
-                <div class="premium-reveal-container" style="position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; width: 100%;">
-                    
-                    <!-- Mystery Capsule (Phase 1) -->
-                    <div id="mystery-box" style="width: 140px; height: 140px; background: linear-gradient(135deg, #222, #000); border: 4px solid var(--accent-gold); border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 0 30px var(--accent-gold); transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
-                        <span style="font-size: 4rem; filter: drop-shadow(0 0 10px var(--accent-gold));">🍺</span>
-                    </div>
-
-                    <!-- Revealed Content (Phase 2) -->
-                    <div id="revealed-content" style="display: none; flex-direction: column; align-items: center; width: 100%; padding: 20px;">
-                        <h2 class="animate__animated animate__fadeInDown" style="color: ${particleColor}; text-shadow: 0 0 20px ${particleColor}; font-size: clamp(1.8rem, 5vw, 2.5rem); margin-bottom: 30px; text-transform: uppercase; font-weight: 900; letter-spacing: 2px; text-align: center;">${i18n.t('reveal_new_beer')}</h2>
-                        
-                        <div class="reveal-card-wrapper animate__animated animate__zoomIn" data-tilt data-tilt-glare data-tilt-max-glare="0.8" style="perspective: 1000px; max-width: 90vw;">
-                            <div class="beer-card card-rarity-${beer.rarity} ${beer.rarity === 'ultra_legendaire' ? 'card-anim-ultra_legendary' : ''}" style="width: 260px; height: auto; min-height: 400px; margin: 0; background: var(--bg-card); display: flex; flex-direction: column; cursor: pointer; border-width: 3px;">
-                                
-                                <div style="width:100%; height:200px; display:flex; justify-content:center; align-items:center; margin-bottom: 15px;">
-                                    ${beer.id === 'NEVER_GONNA_GIVE_YOU_ALE_AMBREE_0.50' ? `
-                                        <video src="images/Rickroll.mp4" autoplay loop muted playsinline style="max-height: 180px; object-fit: contain; border-radius: 8px;"></video>
-                                    ` : `
-                                        <img src="${displayImage}" alt="${Utils.escapeHtml(beer.title)}" class="beer-image" style="max-height: 180px; object-fit: contain;" ${beer.removeBackground && !isAlreadyCutoutSrc(displayImage) ? 'onload="removeImageBackground(this)"' : ''}>
-                                    `}
-                                </div>
-                                <div class="beer-info" style="text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;">
-                                    <h3 class="beer-title" style="font-size: 1.5rem; margin-bottom: 5px;">${beer.title}</h3>
-                                    <p class="beer-brewery" style="font-size: 1.1rem; color: #aaa;">${beer.brewery}</p>
-                                </div>
-                                <div class="reveal-rarity-banner" style="background: ${particleColor}; color: #000; text-align: center; font-weight: bold; padding: 10px; margin-top: 15px; border-radius: 5px; text-shadow: none; font-size: 1.2rem; text-transform: uppercase; box-shadow: 0 0 15px ${particleColor}; margin-bottom: 10px;">
-                                    ${rarityName}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-            overlay.appendChild(canvas);
-            document.body.appendChild(overlay);
-
-            const box = overlay.querySelector('#mystery-box');
-            const content = overlay.querySelector('#revealed-content');
-
-            // Sequence Timing
-            // 1. Shake the Mystery Box
-            setTimeout(() => {
-                box.classList.add('rumble-effect');
-                box.style.transform = 'scale(1.2)';
-                box.style.boxShadow = `0 0 100px ${particleColor}`;
-                box.style.borderColor = particleColor;
-            }, 500);
-
-            // 2. Explode & Reveal 
-            setTimeout(() => {
-                box.style.display = 'none';
-                content.style.display = 'flex'; // Trigger display
-
-                // Fireworks
-                import('./fx.js').then(m => {
-                    m.FX.burst(window.innerWidth / 2, window.innerHeight / 2, particleColor);
-                    if (['epique', 'mythique', 'legendaire', 'ultra_legendaire'].includes(beer.rarity)) {
-                        m.FX.confetti();
-                    }
-                    if (['mythique', 'legendaire', 'ultra_legendaire'].includes(beer.rarity)) {
-                        const count = beer.rarity === 'ultra_legendaire' ? 300 : 200;
-                        m.FX.particleExplosion(canvas, particleColor, count);
-                    }
-                }).catch(e => console.log('FX Module issue'));
-
-                import('./feedback.js').then(m => m.Feedback.impactHeavy()).catch(e => { });
-
-                // Initialize Tilt on Reveal (desktop only)
-                setTimeout(() => {
-                    const isTouchPrimary = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-                    if (!isTouchPrimary && !document.body.classList.contains('perf-low-end')) {
-                        loadVanillaTilt().then(() => {
-                            const target = overlay.querySelector('.reveal-card-wrapper');
-                            if (typeof VanillaTilt !== 'undefined' && target) {
-                                VanillaTilt.init(target, {
-                                    max: 15,
-                                    speed: 400,
-                                    glare: true,
-                                    "max-glare": 0.8,
-                                    scale: 1.05,
-                                    gyroscope: false
-                                });
-                            }
-                        }).catch(() => {});
-                    }
-                }, 500);
-
-            }, 2000);
-
-            // 3. Close & cleanup after user views it or clicks
-            const cleanup = () => {
-                overlay.style.transition = 'opacity 0.6s';
-                overlay.style.opacity = '0';
-                setTimeout(() => {
-                    overlay.remove();
-                    // Show Rarity Badge inside modal
                     initRarityLogic(true);
+                    applyRarityAnimations(wrapper);
 
-                    // Animate Badge
                     const badge = wrapper.querySelector(`.rarity-${beer.rarity}`);
-                    if (badge) {
+                    const reducedMotion = document.body.classList.contains('reduced-motion')
+                        || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                    if (badge && !reducedMotion) {
                         badge.animate([
-                            { transform: 'scale(0) rotate(-180deg)', filter: 'brightness(3)' },
-                            { transform: 'scale(2.5) rotate(10deg)', filter: 'brightness(2)' },
-                            { transform: 'scale(1) rotate(0deg)', filter: 'brightness(1)' }
-                        ], { duration: 1000, easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)' });
+                            { transform: 'scale(0.3) rotate(-18deg)', opacity: 0 },
+                            { transform: 'scale(1.22) rotate(4deg)', opacity: 1, offset: 0.65 },
+                            { transform: 'scale(1) rotate(0deg)', opacity: 1 }
+                        ], { duration: 550, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
                     }
-                }, 600);
-            };
-
-            // Interaction to close
-            setTimeout(() => {
-                overlay.onclick = cleanup;
-                setTimeout(cleanup, 5000);
-            }, 4000);
+                }
+            });
         } else {
             // Normal update just in case
             initRarityLogic();
-        }
 
-        // Play Sound
-        if (typeof Feedback !== 'undefined') {
-            Feedback.playRarity(beer.rarity);
-            Feedback.impactHeavy();
+            // Play Sound
+            if (typeof Feedback !== 'undefined') {
+                Feedback.playRarity(beer.rarity);
+                Feedback.impactHeavy();
+            }
         }
 
         // Async achievements check

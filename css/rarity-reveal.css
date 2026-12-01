@@ -1,0 +1,1027 @@
+/* ==========================================================================
+   css/rarity-reveal.css — Per-Rarity Unlock Reveal Overlay (GPU-only)
+   Loaded after css/rarity-cards.css.
+   Only transform & opacity are animated inside @keyframes.
+   ========================================================================== */
+
+.reveal-overlay.rr-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 210000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 16px;
+    background: rgba(5, 6, 10, 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    opacity: 0;
+    animation: rr-overlay-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+}
+
+.reveal-overlay.rr-overlay.is-closing {
+    animation: rr-overlay-out 0.28s ease-in forwards;
+    pointer-events: none;
+}
+
+/* Static ambient radial backdrop glow (animated via opacity/scale only) */
+.rr-backdrop-glow {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    width: 110vmax;
+    height: 110vmax;
+    margin-left: -55vmax;
+    margin-top: -55vmax;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.22;
+    transform: scale(0.7);
+    background: radial-gradient(circle, var(--rr-glow, rgba(255, 192, 0, 0.45)) 0%, transparent 62%);
+    transition: opacity 0.35s ease-out, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rr-overlay.is-revealed .rr-backdrop-glow {
+    opacity: 0.45;
+    transform: scale(1);
+}
+
+/* Single DPR-capped Particle Canvas */
+.rr-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 6;
+}
+
+/* Stage container — target for GPU-only tremor (never document.body) */
+.rr-stage {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 440px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.rr-stage.is-tremoring {
+    animation: rr-stage-tremor 0.48s linear;
+}
+
+/* ==========================================================================
+   FX Layer (Shockwaves, Slashes, Pillars, Rays, Chromatic Split)
+   ========================================================================== */
+.rr-fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rr-shockwave,
+.rr-shockwave-2 {
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    border: 3px solid var(--rr-color, #fff);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rr-overlay.is-revealed .rr-shockwave {
+    animation: rr-shockwave-expand 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rr-overlay.is-revealed .rr-shockwave-2 {
+    border-color: var(--rr-accent, #fff);
+    border-width: 2px;
+    animation: rr-shockwave-expand 0.8s 0.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Super Rare: Horizontal Cyan Light-Slash */
+.rr-slash-flash {
+    position: absolute;
+    width: 120vw;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent 0%, #00bcd4 25%, #e0ffff 50%, #00bcd4 75%, transparent 100%);
+    opacity: 0;
+    transform: scaleX(0.05) scaleY(2.4);
+}
+
+.rr-overlay.is-revealed .rr-slash-flash {
+    animation: rr-slash-sweep 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Mythique: Crimson Forge Light Pillar */
+.rr-pillar-flash {
+    position: absolute;
+    width: 170px;
+    height: 100vh;
+    background: linear-gradient(180deg, transparent 0%, rgba(231, 76, 60, 0.65) 35%, rgba(255, 196, 120, 0.9) 50%, rgba(231, 76, 60, 0.65) 65%, transparent 100%);
+    opacity: 0;
+    transform: scaleX(0.35) scaleY(0.1);
+}
+
+.rr-overlay.is-revealed .rr-pillar-flash {
+    animation: rr-pillar-erupt 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Legendaire: Golden Horizon Flare */
+.rr-horizon-flare {
+    position: absolute;
+    width: 140vw;
+    height: 8px;
+    background: linear-gradient(90deg, transparent, #f39c12 22%, #fff8dc 50%, #f39c12 78%, transparent);
+    opacity: 0;
+    transform: scaleX(0.08);
+}
+
+.rr-overlay.is-revealed .rr-horizon-flare {
+    animation: rr-horizon-flash 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Ultra Legendaire: Pure Transform Chromatic Split Flash */
+.rr-chroma-split {
+    position: absolute;
+    width: 240px;
+    height: 360px;
+    border-radius: 22px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rr-chroma-split.c1 {
+    background: rgba(255, 0, 204, 0.45);
+}
+
+.rr-chroma-split.c2 {
+    background: rgba(0, 204, 255, 0.45);
+}
+
+.rr-chroma-split.c3 {
+    background: rgba(51, 51, 255, 0.4);
+}
+
+.rr-overlay.is-revealed .rr-chroma-split.c1 {
+    animation: rr-chroma-left 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rr-overlay.is-revealed .rr-chroma-split.c2 {
+    animation: rr-chroma-right 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rr-overlay.is-revealed .rr-chroma-split.c3 {
+    animation: rr-chroma-up 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Rotating GPU God-Rays / Aurora / Sunburst */
+.rr-rays {
+    position: absolute;
+    width: 140vmax;
+    height: 140vmax;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+    -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 8%, rgba(0, 0, 0, 0.4) 38%, transparent 66%);
+    mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 8%, rgba(0, 0, 0, 0.4) 38%, transparent 66%);
+}
+
+.rr-rays.rr-rays-solar {
+    background: repeating-conic-gradient(
+        from 0deg,
+        rgba(243, 156, 18, 0.34) 0deg 10deg,
+        transparent 10deg 24deg,
+        rgba(255, 232, 160, 0.24) 24deg 30deg,
+        transparent 30deg 45deg
+    );
+}
+
+.rr-rays.rr-rays-aurora {
+    background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 0, 204, 0.28) 0deg 12deg,
+        transparent 12deg 22deg,
+        rgba(0, 204, 255, 0.3) 22deg 34deg,
+        transparent 34deg 46deg,
+        rgba(85, 85, 255, 0.26) 46deg 58deg,
+        transparent 58deg 72deg
+    );
+}
+
+.rr-rays.rr-rays-imperial {
+    background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 215, 0, 0.34) 0deg 8deg,
+        transparent 8deg 20deg,
+        rgba(255, 248, 220, 0.32) 20deg 26deg,
+        transparent 26deg 36deg
+    );
+}
+
+.rr-overlay.is-revealed .rr-rays {
+    animation: rr-rays-appear 0.55s ease-out forwards, rr-spin-slow 18s linear infinite;
+}
+
+/* ==========================================================================
+   Phase 1: Buildup Emblems (Per Rarity)
+   ========================================================================== */
+.rr-buildup {
+    position: relative;
+    width: 190px;
+    height: 190px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition: opacity 0.18s ease-out, transform 0.22s ease-out;
+}
+
+.rr-overlay.is-revealed .rr-buildup {
+    opacity: 0;
+    transform: scale(1.35);
+    pointer-events: none;
+    position: absolute;
+}
+
+/* Shared emblem core silhouette */
+.rr-emblem-icon {
+    position: relative;
+    z-index: 3;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    background: radial-gradient(circle at 35% 30%, #2a2d36, #0d0e12 72%);
+    border: 2.5px solid var(--rr-color, #2ecc71);
+    color: #fff;
+}
+
+/* 1. Commun: Capsule Pop */
+.rr-emblem-commun .rr-emblem-icon {
+    border-style: dashed;
+    border-width: 3px;
+    animation: rr-cap-pulse 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rr-ripple {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 2.5px solid #2ecc71;
+    opacity: 0;
+    animation: rr-ripple-out 0.55s ease-out infinite;
+}
+
+.rr-ripple.r2 {
+    animation-delay: 0.22s;
+}
+
+/* 2. Rare: Sapphire Glint Crest */
+.rr-emblem-rare .rr-sapphire-crest {
+    position: relative;
+    width: 94px;
+    height: 94px;
+    border-radius: 18px;
+    transform: rotate(45deg);
+    background: linear-gradient(135deg, rgba(52, 152, 219, 0.35), rgba(14, 24, 42, 0.95) 60%, rgba(125, 211, 252, 0.25));
+    border: 2.5px solid #3498db;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    animation: rr-crest-build 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rr-emblem-rare .rr-sapphire-crest::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    left: -60%;
+    width: 45%;
+    height: 140%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    transform: translate3d(-120%, 0, 0) skewX(-20deg);
+    animation: rr-glint-sweep 0.75s 0.1s ease-in-out forwards;
+}
+
+.rr-emblem-rare .rr-crest-inner {
+    transform: rotate(-45deg);
+    font-size: 2.2rem;
+}
+
+.rr-ring-pulse {
+    position: absolute;
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    border: 2px solid rgba(52, 152, 219, 0.7);
+    animation: rr-ripple-out 0.7s ease-out infinite;
+}
+
+/* 3. Super Rare: Cryo-Arc Surge */
+.rr-arc-orbit {
+    position: absolute;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    pointer-events: none;
+}
+
+.rr-arc-orbit.a1 {
+    width: 132px;
+    height: 132px;
+    border-top-color: #00bcd4;
+    border-right-color: rgba(0, 229, 255, 0.55);
+    animation: rr-spin-accel 1.1s cubic-bezier(0.4, 0, 0.85, 1) forwards;
+}
+
+.rr-arc-orbit.a2 {
+    width: 162px;
+    height: 162px;
+    border-bottom-color: #7ef9ff;
+    border-left-color: rgba(0, 188, 212, 0.45);
+    animation: rr-spin-accel-rev 1.1s cubic-bezier(0.4, 0, 0.85, 1) forwards;
+}
+
+.rr-emblem-super_rare .rr-emblem-icon {
+    border-color: #00bcd4;
+    animation: rr-core-charge 1.1s ease-in forwards;
+}
+
+/* 4. Epique: Amethyst Rift (Implosion Pull) */
+.rr-sigil-wrap {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: rr-sigil-implode 1.4s cubic-bezier(0.55, 0.05, 0.75, 0.25) forwards;
+}
+
+.rr-sigil-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: #b87be0;
+}
+
+.rr-emblem-epique .rr-emblem-icon {
+    border-color: #9b59b6;
+    background: radial-gradient(circle, rgba(155, 89, 182, 0.42), #0f0918 75%);
+}
+
+/* 5. Mythique: Crimson Forge */
+.rr-emblem-mythique .rr-forge-ring {
+    position: absolute;
+    width: 146px;
+    height: 146px;
+    border-radius: 50%;
+    border: 2.5px dashed rgba(255, 118, 60, 0.85);
+    animation: rr-spin-slow 2.2s linear infinite;
+}
+
+.rr-emblem-mythique .rr-emblem-icon {
+    width: 96px;
+    height: 96px;
+    border-color: #ff6b4a;
+    background: radial-gradient(circle at 50% 45%, #ff8a3d 0%, #c0392b 48%, #220605 85%);
+    animation: rr-magma-pulse 0.36s ease-in-out infinite alternate;
+}
+
+/* 6. Legendaire: Solar Ascension (Counter-rotating astrolabe) */
+.rr-astrolabe-outer,
+.rr-astrolabe-inner {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.rr-astrolabe-outer {
+    width: 172px;
+    height: 172px;
+    border: 2px solid rgba(243, 156, 18, 0.8);
+    border-top-color: #fff3c4;
+    border-bottom-color: #fff3c4;
+    animation: rr-astrolabe-cw 2s cubic-bezier(0.35, 0, 0.25, 1) forwards;
+}
+
+.rr-astrolabe-inner {
+    width: 132px;
+    height: 132px;
+    border: 2px dashed rgba(255, 215, 0, 0.9);
+    animation: rr-astrolabe-ccw 2s cubic-bezier(0.35, 0, 0.25, 1) forwards;
+}
+
+.rr-emblem-legendaire .rr-emblem-icon {
+    width: 92px;
+    height: 92px;
+    border-color: #ffd54f;
+    background: radial-gradient(circle, #ffe082 0%, #f39c12 50%, #3d2200 90%);
+    animation: rr-solar-apex 2s ease-in-out forwards;
+}
+
+/* 7. Ultra Legendaire: Prismatic Singularity */
+.rr-vortex-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2.5px solid transparent;
+    pointer-events: none;
+}
+
+.rr-vortex-ring.r1 {
+    width: 176px;
+    height: 176px;
+    border-top-color: #ff00cc;
+    border-bottom-color: #00ccff;
+    animation: rr-vortex-spin-1 2.4s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+}
+
+.rr-vortex-ring.r2 {
+    width: 140px;
+    height: 140px;
+    border-left-color: #3333ff;
+    border-right-color: #ff00cc;
+    animation: rr-vortex-spin-2 2.4s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+}
+
+.rr-vortex-ring.r3 {
+    width: 108px;
+    height: 108px;
+    border-top-color: #00ccff;
+    border-left-color: #ffffff;
+    animation: rr-vortex-spin-1 2.4s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+}
+
+.rr-emblem-ultra_legendaire .rr-emblem-icon {
+    border-color: #ffffff;
+    background: conic-gradient(from 0deg, #ff00cc, #3333ff, #00ccff, #ff00cc);
+    animation: rr-singularity-compress 2.4s cubic-bezier(0.55, 0, 0.2, 1) forwards;
+}
+
+/* 8. Fondateur: Imperial Gold & Platinum Seal */
+.rr-seal-halo {
+    position: absolute;
+    width: 168px;
+    height: 168px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 248, 220, 0.78);
+    border-left-color: #DAA520;
+    border-right-color: #FFD700;
+    animation: rr-astrolabe-cw 2.4s cubic-bezier(0.35, 0, 0.2, 1) forwards;
+}
+
+.rr-seal-laurel {
+    position: relative;
+    width: 136px;
+    height: 136px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: rr-seal-charge 2.4s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+}
+
+.rr-seal-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.rr-emblem-fondateur .rr-emblem-icon {
+    width: 82px;
+    height: 82px;
+    border-color: #FFF8DC;
+    background: radial-gradient(circle at 35% 30%, #FFF8DC 0%, #FFD700 42%, #8a6400 88%);
+    color: #2b1a00;
+}
+
+/* ==========================================================================
+   Phase 2: Revealed Card Presentation
+   ========================================================================== */
+.rr-revealed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rr-overlay.is-revealed .rr-revealed {
+    opacity: 1;
+}
+
+.rr-title {
+    margin: 0 0 18px 0;
+    font-size: clamp(1.35rem, 4.6vw, 2.15rem);
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--rr-color, #FFC000);
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.92);
+}
+
+.rr-overlay.is-revealed .rr-title {
+    animation: rr-title-in 0.45s 0.08s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rr-card-wrapper {
+    perspective: 1100px;
+    max-width: 90vw;
+    pointer-events: auto;
+    opacity: 0;
+}
+
+.rr-overlay.is-revealed .rr-card-wrapper {
+    opacity: 1;
+}
+
+.rr-overlay.is-revealed.tier-commun .rr-card-wrapper {
+    animation: rr-enter-cap-pop 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rr-overlay.is-revealed.tier-rare .rr-card-wrapper {
+    animation: rr-enter-sapphire-flip 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rr-overlay.is-revealed.tier-super_rare .rr-card-wrapper {
+    animation: rr-enter-cryo-snap 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.rr-overlay.is-revealed.tier-epique .rr-card-wrapper {
+    animation: rr-enter-levitate 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rr-overlay.is-revealed.tier-mythique .rr-card-wrapper {
+    animation: rr-enter-forge-slam 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rr-overlay.is-revealed.tier-legendaire .rr-card-wrapper {
+    animation: rr-enter-solar 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rr-overlay.is-revealed.tier-ultra_legendaire .rr-card-wrapper {
+    animation: rr-enter-singularity 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rr-overlay.is-revealed.tier-fondateur .rr-card-wrapper {
+    animation: rr-enter-imperial 0.74s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Isolated reveal card (not inside .beer-grid so grid card rules don't fight it) */
+.rr-card {
+    position: relative;
+    width: min(264px, 78vw);
+    min-height: 372px;
+    padding: 18px 16px 16px;
+    border-radius: 20px;
+    background: linear-gradient(165deg, rgba(32, 34, 44, 0.96) 0%, #111217 65%);
+    border: 2.5px solid var(--rr-color, var(--accent-gold));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    transform-style: preserve-3d;
+}
+
+.tier-ultra_legendaire .rr-card {
+    border-color: #d94bff;
+    background: linear-gradient(145deg, rgba(255, 0, 204, 0.18) 0%, rgba(0, 204, 255, 0.12) 40%, #101118 76%);
+}
+
+.tier-fondateur .rr-card {
+    border-color: #FFD700;
+    background: linear-gradient(155deg, rgba(255, 215, 0, 0.22) 0%, rgba(255, 248, 220, 0.08) 38%, #12100b 78%);
+}
+
+.rr-card-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+.rr-card-sheen::after {
+    content: '';
+    position: absolute;
+    top: -10%;
+    left: -60%;
+    width: 55%;
+    height: 120%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+    transform: translate3d(-120%, 0, 0) skewX(-20deg);
+}
+
+.rr-overlay.is-revealed .rr-card-sheen::after {
+    animation: rr-glint-sweep 0.9s 0.25s ease-out forwards;
+}
+
+.rr-card-media {
+    width: 100%;
+    height: 175px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.rr-card-media img,
+.rr-card-media video {
+    max-width: 100%;
+    max-height: 168px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+.rr-card-info {
+    width: 100%;
+    text-align: center;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 4px;
+}
+
+.rr-card-title {
+    margin: 0;
+    font-size: 1.32rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--text-primary, #fff);
+}
+
+.rr-card-brewery {
+    margin: 0;
+    font-size: 0.96rem;
+    color: var(--text-secondary, #aaa);
+}
+
+.rr-rarity-banner {
+    width: 100%;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #0b0b0e;
+    background: var(--rr-banner-bg, var(--rr-color, #FFC000));
+}
+
+.tier-epique .rr-rarity-banner,
+.tier-mythique .rr-rarity-banner,
+.tier-rare .rr-rarity-banner,
+.tier-ultra_legendaire .rr-rarity-banner {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.tier-fondateur .rr-rarity-banner {
+    color: #1f1400;
+}
+
+/* Tap Skip / Tap Continue Prompt */
+.rr-prompt {
+    position: relative;
+    z-index: 12;
+    margin-top: 20px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: rgba(255, 255, 255, 0.72);
+    text-align: center;
+    opacity: 0;
+    animation: rr-prompt-fade 0.35s 0.25s ease-out forwards;
+}
+
+.rr-overlay.is-revealed .rr-prompt {
+    opacity: 0;
+    animation: rr-prompt-pulse 1.8s 0.65s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Low-End & Reduced Motion Modes
+   ========================================================================== */
+body.perf-low-end .rr-overlay .rr-canvas,
+body.perf-low-end .rr-overlay .rr-rays,
+body.perf-low-end .rr-overlay .rr-chroma-split,
+body.perf-low-end .rr-overlay .rr-shockwave,
+body.perf-low-end .rr-overlay .rr-shockwave-2,
+body.perf-low-end .rr-overlay .rr-slash-flash,
+body.perf-low-end .rr-overlay .rr-pillar-flash,
+body.perf-low-end .rr-overlay .rr-horizon-flare,
+body.perf-low-end .rr-overlay .rr-buildup,
+body.reduced-motion .rr-overlay .rr-canvas,
+body.reduced-motion .rr-overlay .rr-rays,
+body.reduced-motion .rr-overlay .rr-chroma-split,
+body.reduced-motion .rr-overlay .rr-buildup {
+    display: none !important;
+}
+
+body.perf-low-end .rr-overlay .rr-stage.is-tremoring {
+    animation: none !important;
+}
+
+body.perf-low-end .rr-overlay.is-revealed .rr-card-wrapper {
+    animation: rr-lowend-enter 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+body.perf-low-end .rr-overlay.is-revealed .rr-title {
+    animation: rr-lowend-enter 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rr-overlay .rr-canvas,
+    .rr-overlay .rr-rays,
+    .rr-overlay .rr-chroma-split,
+    .rr-overlay .rr-buildup {
+        display: none !important;
+    }
+
+    .rr-overlay.is-revealed .rr-title,
+    .rr-overlay.is-revealed .rr-card-wrapper,
+    .rr-overlay .rr-prompt {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+    }
+}
+
+body.reduced-motion .rr-overlay.is-revealed .rr-title,
+body.reduced-motion .rr-overlay.is-revealed .rr-card-wrapper,
+body.reduced-motion .rr-overlay .rr-prompt {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+}
+
+/* ==========================================================================
+   Keyframes — STRICTLY transform & opacity ONLY
+   ========================================================================== */
+@keyframes rr-overlay-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes rr-overlay-out {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(0.98); }
+}
+
+@keyframes rr-stage-tremor {
+    0% { transform: translate3d(0, 0, 0); }
+    12% { transform: translate3d(-6px, 4px, 0); }
+    25% { transform: translate3d(7px, -5px, 0); }
+    37% { transform: translate3d(-5px, -4px, 0); }
+    50% { transform: translate3d(5px, 4px, 0); }
+    65% { transform: translate3d(-3px, 2px, 0); }
+    80% { transform: translate3d(3px, -2px, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes rr-shockwave-expand {
+    0% { transform: scale(0.18); opacity: 0.92; }
+    100% { transform: scale(3.4); opacity: 0; }
+}
+
+@keyframes rr-slash-sweep {
+    0% { opacity: 0; transform: scaleX(0.05) scaleY(2.4); }
+    30% { opacity: 0.95; transform: scaleX(1.3) scaleY(1); }
+    100% { opacity: 0; transform: scaleX(2.4) scaleY(0.06); }
+}
+
+@keyframes rr-pillar-erupt {
+    0% { opacity: 0; transform: scaleX(0.3) scaleY(0.1); }
+    35% { opacity: 0.9; transform: scaleX(1.15) scaleY(1.2); }
+    100% { opacity: 0; transform: scaleX(1.5) scaleY(2.2); }
+}
+
+@keyframes rr-horizon-flash {
+    0% { opacity: 0; transform: scaleX(0.06) scaleY(2); }
+    35% { opacity: 0.95; transform: scaleX(1.25) scaleY(1.2); }
+    100% { opacity: 0; transform: scaleX(2.6) scaleY(0.15); }
+}
+
+@keyframes rr-chroma-left {
+    0% { opacity: 0.9; transform: translate3d(0, 0, 0) scale(0.85); }
+    45% { opacity: 0.75; transform: translate3d(-26px, 0, 0) scale(1.12); }
+    100% { opacity: 0; transform: translate3d(-44px, 0, 0) scale(1.32); }
+}
+
+@keyframes rr-chroma-right {
+    0% { opacity: 0.9; transform: translate3d(0, 0, 0) scale(0.85); }
+    45% { opacity: 0.75; transform: translate3d(26px, 0, 0) scale(1.12); }
+    100% { opacity: 0; transform: translate3d(44px, 0, 0) scale(1.32); }
+}
+
+@keyframes rr-chroma-up {
+    0% { opacity: 0.85; transform: translate3d(0, 0, 0) scale(0.9); }
+    50% { opacity: 0.65; transform: translate3d(0, -18px, 0) scale(1.16); }
+    100% { opacity: 0; transform: translate3d(0, -32px, 0) scale(1.35); }
+}
+
+@keyframes rr-rays-appear {
+    0% { opacity: 0; }
+    100% { opacity: 0.9; }
+}
+
+@keyframes rr-spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes rr-cap-pulse {
+    0% { transform: scale(0.72) rotate(-14deg); }
+    65% { transform: scale(1.14) rotate(8deg); }
+    100% { transform: scale(1.24) rotate(0deg); }
+}
+
+@keyframes rr-ripple-out {
+    0% { transform: scale(0.65); opacity: 0.85; }
+    100% { transform: scale(1.85); opacity: 0; }
+}
+
+@keyframes rr-crest-build {
+    0% { transform: rotate(45deg) scale(0.75); }
+    70% { transform: rotate(45deg) scale(1.1); }
+    100% { transform: rotate(45deg) scale(1.2); }
+}
+
+@keyframes rr-glint-sweep {
+    0% { transform: translate3d(-120%, 0, 0) skewX(-20deg); }
+    100% { transform: translate3d(380%, 0, 0) skewX(-20deg); }
+}
+
+@keyframes rr-spin-accel {
+    0% { transform: rotate(0deg) scale(1.06); }
+    100% { transform: rotate(900deg) scale(0.84); }
+}
+
+@keyframes rr-spin-accel-rev {
+    0% { transform: rotate(0deg) scale(1.1); }
+    100% { transform: rotate(-720deg) scale(0.88); }
+}
+
+@keyframes rr-core-charge {
+    0% { transform: scale(0.9); }
+    80% { transform: scale(1.15); }
+    100% { transform: scale(1.32); }
+}
+
+@keyframes rr-sigil-implode {
+    0% { transform: rotate(0deg) scale(1.35); opacity: 0.7; }
+    82% { transform: rotate(220deg) scale(0.62); opacity: 1; }
+    92% { transform: rotate(240deg) scale(0.58); opacity: 1; }
+    100% { transform: rotate(255deg) scale(0.78); opacity: 1; }
+}
+
+@keyframes rr-magma-pulse {
+    from { transform: scale(0.94); }
+    to { transform: scale(1.14); }
+}
+
+@keyframes rr-astrolabe-cw {
+    0% { transform: rotate(0deg) scale(1.12); }
+    85% { transform: rotate(340deg) scale(0.92); }
+    100% { transform: rotate(360deg) scale(0.92); }
+}
+
+@keyframes rr-astrolabe-ccw {
+    0% { transform: rotate(0deg) scale(1.08); }
+    85% { transform: rotate(-430deg) scale(0.88); }
+    100% { transform: rotate(-450deg) scale(0.88); }
+}
+
+@keyframes rr-solar-apex {
+    0% { transform: scale(0.85); }
+    82% { transform: scale(1.18); }
+    92% { transform: scale(1.12); }
+    100% { transform: scale(1.28); }
+}
+
+@keyframes rr-vortex-spin-1 {
+    0% { transform: rotate(0deg) scale(1.22); }
+    86% { transform: rotate(520deg) scale(0.7); }
+    100% { transform: rotate(560deg) scale(0.64); }
+}
+
+@keyframes rr-vortex-spin-2 {
+    0% { transform: rotate(0deg) scale(1.15); }
+    86% { transform: rotate(-480deg) scale(0.68); }
+    100% { transform: rotate(-520deg) scale(0.6); }
+}
+
+@keyframes rr-singularity-compress {
+    0% { transform: rotate(0deg) scale(0.9); }
+    82% { transform: rotate(360deg) scale(1.18); }
+    93% { transform: rotate(410deg) scale(0.66); }
+    100% { transform: rotate(450deg) scale(1.3); }
+}
+
+@keyframes rr-seal-charge {
+    0% { transform: scale(0.86) rotate(-8deg); opacity: 0.85; }
+    80% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1.16) rotate(0deg); opacity: 1; }
+}
+
+@keyframes rr-title-in {
+    0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.92); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes rr-enter-cap-pop {
+    0% { opacity: 0; transform: perspective(900px) rotateY(88deg) scale(0.78); }
+    62% { opacity: 1; transform: perspective(900px) rotateY(-8deg) scale(1.05); }
+    100% { opacity: 1; transform: perspective(900px) rotateY(0deg) scale(1); }
+}
+
+@keyframes rr-enter-sapphire-flip {
+    0% { opacity: 0; transform: perspective(1000px) rotateY(-105deg) scale(0.82); }
+    65% { opacity: 1; transform: perspective(1000px) rotateY(7deg) scale(1.03); }
+    100% { opacity: 1; transform: perspective(1000px) rotateY(0deg) scale(1); }
+}
+
+@keyframes rr-enter-cryo-snap {
+    0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.64); }
+    58% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.06); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes rr-enter-levitate {
+    0% { opacity: 0; transform: translate3d(0, 52px, 0) scale(0.82); }
+    66% { opacity: 1; transform: translate3d(0, -6px, 0) scale(1.03); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes rr-enter-forge-slam {
+    0% { opacity: 0; transform: translate3d(0, -28px, 0) scale(1.34); }
+    55% { opacity: 1; transform: translate3d(0, 4px, 0) scale(0.95); }
+    80% { transform: translate3d(0, -2px, 0) scale(1.02); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes rr-enter-solar {
+    0% { opacity: 0; transform: perspective(1100px) rotateX(20deg) translate3d(0, 40px, 0) scale(0.74); }
+    65% { opacity: 1; transform: perspective(1100px) rotateX(-3deg) translate3d(0, -5px, 0) scale(1.04); }
+    100% { opacity: 1; transform: perspective(1100px) rotateX(0deg) translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes rr-enter-singularity {
+    0% { opacity: 0; transform: scale(0.32) rotate(-7deg); }
+    58% { opacity: 1; transform: scale(1.07) rotate(2deg); }
+    82% { transform: scale(0.98) rotate(-0.5deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes rr-enter-imperial {
+    0% { opacity: 0; transform: translate3d(0, 34px, 0) scale(0.78); }
+    62% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.04); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes rr-lowend-enter {
+    0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.94); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes rr-prompt-fade {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to { opacity: 0.72; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes rr-prompt-pulse {
+    0%, 100% { opacity: 0.52; }
+    50% { opacity: 0.92; }
+}

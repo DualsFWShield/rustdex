@@ -803,6 +803,8 @@
     "region_others": "🌍 Autres",
     "reveal_creating": "⏳ Création...",
     "reveal_new_beer": "NOUVELLE BIÈRE DÉBLOQUÉE !",
+    "reveal_tap_continue": "Toucher pour continuer",
+    "reveal_tap_skip": "Toucher pour passer",
     "scan_btn_close": "Fermer",
     "scan_desc": "Placez le code-barres de la bière devant la caméra.",
     "scan_title": "Scanner un Code-Barres",
