@@ -400,20 +400,23 @@ function _buildCardElement(beer, index, ctx) {
 
     const revealRarity = isDrunk || prefRevealRarity;
     const hasPlayed = window.__playedAnims && window.__playedAnims.has(beer.id);
+    const effectiveRarity = (beer.isSeasonal && (!beer.rarity || beer.rarity === 'base'))
+        ? 'saisonniere'
+        : (beer.rarity === 'ultra_legendary' ? 'ultra_legendaire' : (beer.rarity || 'base'));
 
-    if (revealRarity && beer.rarity && beer.rarity !== 'base') {
-        card.classList.add(`card-rarity-${beer.rarity}`);
+    if (revealRarity) {
+        card.classList.add(`card-rarity-${effectiveRarity}`);
         const phase = ((_hashBeerId(beer.id) % 60) / 10).toFixed(1);
         card.style.setProperty('--card-anim-delay', `-${phase}s`);
 
         if (isDrunk && !prefReducedMotion && (!prefAnimOnce || !hasPlayed)) {
-            if (beer.rarity === 'ultra_legendaire') {
+            if (effectiveRarity === 'ultra_legendaire') {
                 card.classList.add('card-anim-ultra_legendary');
             }
             if (window.__playedAnims) window.__playedAnims.add(beer.id);
             if (window.savePlayedAnims) window.savePlayedAnims();
         } else if (prefReducedMotion || (prefAnimOnce && hasPlayed)) {
-            if (beer.rarity === 'ultra_legendaire' && !prefReducedMotion) {
+            if (effectiveRarity === 'ultra_legendaire' && !prefReducedMotion) {
                 card.classList.add('card-anim-ultra_legendary');
             }
             card.classList.add('stop-animations');
@@ -431,7 +434,7 @@ function _buildCardElement(beer, index, ctx) {
         if (card.vanillaTilt) card.vanillaTilt.destroy();
     }
 
-    if (beer.isSeasonal && (!beer.rarity || beer.rarity === 'base')) {
+    if (!revealRarity && beer.isSeasonal && (!beer.rarity || beer.rarity === 'base')) {
         card.style.borderColor = 'var(--rarity-seasonal)';
     }
 
@@ -946,11 +949,10 @@ export function renderUnratedBanner(allBeers, container, migrationPrompts = []) 
 
     const migrationChipsHtml = hasMigrations ? migrationPrompts.map(m => {
         return `
-            <div class="migration-chip" data-custom-id="${m.customBeer.id}" data-official-id="${m.officialBeer.id}"
-                 style="display: flex; align-items: center; gap: 8px; background: linear-gradient(135deg, rgba(255,192,0,0.12), rgba(255,153,0,0.08)); border: 1px solid rgba(255,192,0,0.3); padding: 5px 12px 5px 5px; border-radius: 24px; flex: 0 0 auto; cursor: pointer; backdrop-filter: blur(5px); box-shadow: 0 4px 10px rgba(255,192,0,0.1);">
-                <div style="width: 28px; height: 28px; border-radius: 50%; background: rgba(255,192,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 14px;">🔄</div>
-                <span style="font-size: 0.75rem; font-weight: 600; color: var(--accent-gold); max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.customBeer.title}</span>
-                <span style="font-size: 0.6rem; color: #888; padding: 1px 5px; background: rgba(255,255,255,0.05); border-radius: 8px;">${m.score}%</span>
+            <div class="migration-chip" data-custom-id="${m.customBeer.id}" data-official-id="${m.officialBeer.id}">
+                <div class="migration-chip-icon">🔄</div>
+                <span class="migration-chip-title">${m.customBeer.title}</span>
+                <span class="migration-chip-score">${m.score}%</span>
             </div>
         `;
     }).join('') : '';
@@ -960,10 +962,10 @@ export function renderUnratedBanner(allBeers, container, migrationPrompts = []) 
         const img = (beer.image && !isMissingImage(beer.image)) ? beer.image : fallbackImg;
 
         return `
-            <div class="unrated-chip" data-beer-id="${beer.id}" style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px 5px 5px; border-radius: 24px; flex: 0 0 auto; cursor: pointer; backdrop-filter: blur(5px); box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
-                <img src="${img}" alt="" onerror="this.src='${fallbackImg}'" style="width: 28px; height: 28px; border-radius: 50%; object-fit: contain; background: #222;">
-                <span style="font-size: 0.8rem; font-weight: 500; color: #fff; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${beer.title}</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2.5" style="margin-left: 2px;"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"></path></svg>
+            <div class="unrated-chip" data-beer-id="${beer.id}">
+                <img class="unrated-chip-img" src="${img}" alt="" onerror="this.src='${fallbackImg}'">
+                <span class="unrated-chip-title">${beer.title}</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2.5" style="margin-left: 2px; flex-shrink: 0;"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"></path></svg>
             </div>
         `;
     }).join('');
@@ -971,12 +973,12 @@ export function renderUnratedBanner(allBeers, container, migrationPrompts = []) 
     const totalCount = unratedBeers.length + (migrationPrompts ? migrationPrompts.length : 0);
 
     const bannerHtml = `
-        <div class="unrated-banner-modern" style="margin: 10px 15px 15px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <h4 style="font-size: 0.8rem; color: var(--accent-gold); margin: 0; display: flex; align-items: center; gap: 6px;">${hasMigrations ? (i18n.t('banner_actions_title') || '⚡ Actions') : i18n.t('unrated_banner_title')}</h4>
-                <span style="font-size: 0.7rem; color: #888; background: rgba(255, 255, 255, 0.06); padding: 2px 8px; border-radius: 10px;">${totalCount}</span>
+        <div class="unrated-banner-modern">
+            <div class="unrated-banner-header-modern">
+                <h4 class="unrated-banner-title">${hasMigrations ? (i18n.t('banner_actions_title') || '⚡ Actions') : i18n.t('unrated_banner_title')}</h4>
+                <span class="unrated-banner-count">${totalCount}</span>
             </div>
-            <div style="display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 5px; -webkit-overflow-scrolling: touch;">
+            <div class="unrated-chips-strip">
                 ${migrationChipsHtml}${slidesHtml}
             </div>
         </div>

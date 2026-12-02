@@ -425,7 +425,6 @@
     background-origin: border-box;
     background-clip: padding-box, border-box;
     box-shadow: 0 0 24px rgba(201, 75, 255, 0.35);
-    overflow: visible;
 }
 
 /* Fondateur — Gold/Platinum border */
@@ -444,7 +443,6 @@
     background-origin: border-box;
     background-clip: padding-box, border-box;
     box-shadow: 0 0 28px rgba(255, 215, 0, 0.4);
-    overflow: visible;
 }
 
 /* Reveal Overlay Styles */
@@ -529,39 +527,123 @@
 }
 
 
-/* Scrollbar Styling (Avoid generic inheritance to prevent select clipping) */
+/* Scrollbar Styling (Keep thumbs inset from rounded corners) */
 html::-webkit-scrollbar,
-body::-webkit-scrollbar,
-div::-webkit-scrollbar,
-form::-webkit-scrollbar,
-ul::-webkit-scrollbar {
+body::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
 
 html::-webkit-scrollbar-track,
 body::-webkit-scrollbar-track,
-div::-webkit-scrollbar-track,
-form::-webkit-scrollbar-track,
-ul::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.2);
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner {
+    background: transparent;
 }
 
 html::-webkit-scrollbar-thumb,
-body::-webkit-scrollbar-thumb,
-div::-webkit-scrollbar-thumb,
-form::-webkit-scrollbar-thumb,
-ul::-webkit-scrollbar-thumb {
-    background: #444;
-    border-radius: 3px;
+body::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.45);
+    border-radius: 999px;
 }
 
 html::-webkit-scrollbar-thumb:hover,
-body::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-gold);
+}
+
+div::-webkit-scrollbar,
+form::-webkit-scrollbar,
+ul::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+div::-webkit-scrollbar-track,
+form::-webkit-scrollbar-track,
+ul::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 10px 0;
+}
+
+div::-webkit-scrollbar-corner,
+form::-webkit-scrollbar-corner,
+ul::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+div::-webkit-scrollbar-thumb,
+form::-webkit-scrollbar-thumb,
+ul::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.42);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
 div::-webkit-scrollbar-thumb:hover,
 form::-webkit-scrollbar-thumb:hover,
 ul::-webkit-scrollbar-thumb:hover {
     background: var(--accent-gold);
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+.modal-content::-webkit-scrollbar,
+.modal-dialog::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.modal-content::-webkit-scrollbar-track,
+.modal-dialog::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 20px 0;
+}
+
+.modal-content::-webkit-scrollbar-corner,
+.modal-dialog::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+.modal-content::-webkit-scrollbar-thumb,
+.modal-dialog::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.24);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+.modal-content::-webkit-scrollbar-thumb:hover,
+.modal-dialog::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-gold);
+    border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+[data-color-scheme="light"] .modal-content::-webkit-scrollbar-thumb,
+[data-color-scheme="light"] .modal-dialog::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.24);
+    border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+body.card-style-glass .modal-content::-webkit-scrollbar-track,
+body.card-style-glass .modal-dialog::-webkit-scrollbar-track {
+    margin: 28px 0;
+}
+
+body.card-style-nothing .modal-content::-webkit-scrollbar-track,
+body.card-style-nothing .modal-dialog::-webkit-scrollbar-track {
+    margin: 24px 0;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .modal-content,
+    .modal-dialog {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+    }
 }
 
 /* Reset & Base */
@@ -1832,6 +1914,7 @@ select optgroup {
     width: 100%;
     max-width: 500px;
     /* Limit width on desktop */
+    overflow-x: hidden;
     overflow-y: auto;
     position: relative;
     margin: auto;
@@ -2107,6 +2190,124 @@ body.modal-open {
 @media (min-width: 768px) {
     .chart-container { width: 240px; height: 240px; }
     .chart-percentage { font-size: 3rem; }
+}
+
+/* Frameless Unrated Banner & Chips Strip */
+.unrated-banner-modern {
+    margin: 10px 15px 15px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.unrated-banner-header-modern {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.unrated-banner-title {
+    font-size: 0.8rem;
+    color: var(--accent-gold);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.unrated-banner-count {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    background: var(--surface-subtle, rgba(255, 255, 255, 0.06));
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.unrated-chips-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 6px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.unrated-chips-strip::-webkit-scrollbar,
+.filter-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.unrated-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-subtle, rgba(255, 255, 255, 0.05));
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    padding: 5px 12px 5px 5px;
+    border-radius: 999px;
+    flex: 0 0 auto;
+    cursor: pointer;
+    transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.unrated-chip-img {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: contain;
+    background: transparent;
+}
+
+.unrated-chip-title {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    max-width: 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.migration-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, rgba(255, 192, 0, 0.12), rgba(255, 153, 0, 0.08));
+    border: 1px solid rgba(255, 192, 0, 0.3);
+    padding: 5px 12px 5px 5px;
+    border-radius: 999px;
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+
+.migration-chip-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255, 192, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+.migration-chip-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent-gold);
+    max-width: 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.migration-chip-score {
+    font-size: 0.6rem;
+    color: var(--text-secondary);
+    padding: 1px 5px;
+    background: var(--surface-subtle, rgba(255, 255, 255, 0.05));
+    border-radius: 8px;
 }
 
 /* --- PC Layout Optimization (Full Width Override) --- */
@@ -3844,19 +4045,6 @@ body.modal-open {
     position: relative;
 }
 
-.similar-beers-track-wrapper::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 32px;
-    height: 100%;
-    background: linear-gradient(to left, var(--bg-primary, #0a0a0a), transparent);
-    pointer-events: none;
-    z-index: 2;
-    border-radius: 0 12px 12px 0;
-}
-
 .similar-beers-track {
     display: flex;
     gap: 10px;
@@ -3864,7 +4052,10 @@ body.modal-open {
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 6px;
+    padding-right: 16px;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
 }
 
 .similar-beers-track::-webkit-scrollbar {
@@ -5858,7 +6049,6 @@ body.card-style-glass .skeleton-card,
 body.card-style-glass .bac-widget-home,
 body.card-style-glass .brewbrother-active-banner,
 body.card-style-glass .active-filters-bar,
-body.card-style-glass .unrated-banner-modern,
 body.card-style-glass .settings-accordion,
 body.card-style-glass .settings-search-box,
 body.card-style-glass .stat-card,
@@ -5877,13 +6067,19 @@ body.card-style-glass .info-panel {
     box-shadow: var(--lg-card-specular), var(--lg-card-shadow);
 }
 
+body.card-style-glass .unrated-chip {
+    background: var(--lg-surface);
+    border: 1px solid var(--lg-border);
+    box-shadow: var(--lg-card-specular);
+}
+
 body.card-style-glass .beer-card {
     position: relative;
     border-color: var(--lg-border) !important;
     contain: layout style paint;
 }
 
-body.card-style-glass .beer-card::before {
+body.card-style-glass .beer-card:not([class*="card-rarity-"])::before {
     content: '';
     position: absolute;
     inset: 0 0 auto 0;
@@ -5961,6 +6157,12 @@ body.card-style-glass.lg-modal-open .bottom-nav,
 body.card-style-glass.lg-modal-open .search-bar {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+}
+
+body.card-style-glass.lg-modal-open .bottom-nav {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
 }
 
 body.card-style-glass .lg-modal-backdrop {
@@ -6151,6 +6353,14 @@ body.card-style-glass .modal-dialog .btn-ok {
     box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.65), 0 6px 18px color-mix(in srgb, var(--accent-gold) 35%, transparent);
 }
 
+body.card-style-glass #btn-share-advanced {
+    background: color-mix(in srgb, var(--accent-gold) 12%, var(--lg-surface-control)) !important;
+    border: 1px solid color-mix(in srgb, var(--accent-gold) 45%, rgba(255, 255, 255, 0.24)) !important;
+    color: var(--accent-gold) !important;
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
 /* 2. Plat (Flat) — Zéro ombre, zéro flou, surfaces mates et bordures franches */
 body.card-style-flat .app-header,
 body.card-style-flat .bottom-nav,
@@ -6164,7 +6374,6 @@ body.card-style-flat .skeleton-card,
 body.card-style-flat .bac-widget-home,
 body.card-style-flat .brewbrother-active-banner,
 body.card-style-flat .active-filters-bar,
-body.card-style-flat .unrated-banner-modern,
 body.card-style-flat .settings-accordion,
 body.card-style-flat .settings-search-box,
 body.card-style-flat .stat-card,
@@ -6236,6 +6445,13 @@ body.card-style-flat .beer-card::after {
     display: none !important;
 }
 
+body.card-style-flat .unrated-chip {
+    background: var(--bg-dark);
+    border: 1.5px solid var(--border-color);
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
 /* 3. Néon — Halo lumineux d'accent sur cartes & chrome d'interface */
 body.card-style-neon .app-header {
     border-bottom: 1px solid color-mix(in srgb, var(--accent-gold) 45%, transparent);
@@ -6255,6 +6471,10 @@ body.card-style-neon .stats-tool-btn,
 body.card-style-neon .modal-content {
     border-color: color-mix(in srgb, var(--accent-gold) 45%, transparent) !important;
     box-shadow: 0 0 14px color-mix(in srgb, var(--accent-gold) 22%, transparent);
+}
+
+body.card-style-neon .unrated-chip {
+    border-color: color-mix(in srgb, var(--accent-gold) 35%, transparent);
 }
 
 body.card-style-neon .beer-card.drunk,
@@ -6493,7 +6713,6 @@ body.card-style-nothing .beer-grid.view-list .beer-card,
 body.card-style-nothing .skeleton-card,
 body.card-style-nothing .brewbrother-active-banner,
 body.card-style-nothing .active-filters-bar,
-body.card-style-nothing .unrated-banner-modern,
 body.card-style-nothing .settings-accordion,
 body.card-style-nothing .settings-search-box,
 body.card-style-nothing .stat-card,
@@ -6530,6 +6749,26 @@ body.card-style-nothing .tag-chip {
     -webkit-backdrop-filter: none !important;
 }
 
+body.card-style-nothing .unrated-chip {
+    background: var(--no-surface-1) !important;
+    background-image: none !important;
+    border: 1px solid var(--no-border) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+body.card-style-nothing .unrated-chip-title {
+    color: var(--no-text-primary);
+}
+
+body.card-style-nothing .unrated-banner-count {
+    background: var(--no-surface-1);
+    border: 1px solid var(--no-border);
+    color: var(--no-text-secondary);
+}
+
 /* Beer Card Anatomy: Softened Pure Black Stage + Centered Names */
 body.card-style-nothing .beer-card {
     background: var(--no-surface-1) !important;
@@ -6546,12 +6785,12 @@ body.card-style-nothing .beer-card {
 }
 
 body.card-style-nothing .beer-card .beer-image-container {
-    width: calc(100% - 12px);
-    margin: 6px 6px 0;
-    border-radius: 13px;
-    background: var(--no-bg);
-    border: 1px solid var(--no-border-subtle);
-    padding: 14px 10px;
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+    background: transparent !important;
+    border: none !important;
+    padding: 14px 10px 6px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -6629,8 +6868,8 @@ body.card-style-nothing .beer-grid.view-list .beer-image-container {
     height: 62px;
     margin: 0;
     padding: 4px;
-    border-radius: 12px;
-    border: 1px solid var(--no-border-subtle);
+    background: transparent !important;
+    border: none !important;
 }
 
 body.card-style-nothing .modal-content,
@@ -6670,7 +6909,20 @@ body.card-style-nothing .beer-card.card-rarity-mythique { border-color: var(--ra
 body.card-style-nothing .beer-card.card-rarity-legendaire { border-color: var(--rarity-legendaire) !important; }
 body.card-style-nothing .beer-card.card-rarity-ultra_legendaire,
 body.card-style-nothing .beer-card.card-anim-ultra_legendary { border-color: #c94bff !important; }
-body.card-style-nothing .beer-card.card-rarity-fondateur { border-color: var(--no-accent) !important; }
+body.card-style-nothing .beer-card.card-rarity-fondateur { border-color: #FFD700 !important; }
+
+body.card-style-nothing #btn-share-advanced {
+    background: transparent !important;
+    border: 1px solid var(--no-border) !important;
+    color: var(--no-text-primary) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+}
+
+body.card-style-nothing #btn-share-advanced:hover {
+    border-color: var(--no-text-primary) !important;
+    opacity: 0.85;
+}
 
 body.card-style-nothing .beer-card::after {
     display: none !important;

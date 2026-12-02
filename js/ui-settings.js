@@ -9,6 +9,7 @@ import * as Storage from './storage.js';
 import { Feedback } from './feedback.js';
 import * as BAC from './bac.js';
 import * as Theme from './theme.js';
+import { showRarityReveal, RARITY_ORDER, RARITY_CONFIG, normalizeRarity } from './rarity-reveal.js';
 import {
     showToast,
     openModal,
@@ -542,6 +543,27 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                     <input type="checkbox" class="toggle-switch" id="check-anim-once" ${Storage.getPreference('anim_only_once', false) ? 'checked' : ''}>
                     <span class="slider round"></span>
                 </label>
+            </div>
+        </div>
+
+        <div class="setting-row setting-row--stack" data-keywords="rareté rarete galerie showcase preview test animation">
+            <div class="setting-info">
+                <span class="setting-title" data-i18n="settings_rarity_preview_title">${i18n.t('settings_rarity_preview_title')}</span>
+                <span class="setting-desc" data-i18n="settings_rarity_preview_desc">${i18n.t('settings_rarity_preview_desc')}</span>
+            </div>
+            <div class="rarity-showcase-grid" id="rarity-showcase-grid">
+                ${RARITY_ORDER.map(tier => {
+                    const cfg = RARITY_CONFIG[tier] || {};
+                    const label = i18n.t(`rarity_${tier}`) || tier;
+                    const durationSec = cfg.buildupMs ? `${(cfg.buildupMs / 1000).toFixed(1)}s` : '';
+                    const styleLabel = cfg.styleLabel || durationSec;
+                    return `
+                        <button type="button" class="rarity-showcase-card beer-card card-rarity-${tier} card-in-view" data-rarity="${tier}">
+                            <span class="rarity-showcase-name">${label}</span>
+                            <span class="rarity-showcase-meta">${styleLabel}</span>
+                        </button>
+                    `;
+                }).join('')}
             </div>
         </div>
 
@@ -1781,6 +1803,47 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
 
     const checkAnimOnce = container.querySelector('#check-anim-once');
     if (checkAnimOnce) checkAnimOnce.onchange = (e) => { Storage.savePreference('anim_only_once', e.target.checked); showToast(i18n.t('toast_preference_saved')); };
+
+    const showcaseGrid = container.querySelector('#rarity-showcase-grid');
+    if (showcaseGrid) {
+        showcaseGrid.addEventListener('click', (e) => {
+            const card = e.target.closest('.rarity-showcase-card');
+            if (!card) return;
+            const tier = normalizeRarity(card.dataset.rarity);
+            const beers = Array.isArray(allBeers) ? allBeers : [];
+            let match = beers.find(b => {
+                if (tier === 'saisonniere') {
+                    return b.isSeasonal && (!b.rarity || b.rarity === 'base' || b.rarity === 'saisonniere');
+                }
+                return normalizeRarity(b.rarity) === tier && (!b.isSeasonal || b.rarity === tier);
+            });
+            if (!match) {
+                match = beers.find(b => normalizeRarity(b.rarity) === tier);
+            }
+            const sampleBeer = match
+                ? { ...match, rarity: tier }
+                : {
+                    id: `PREVIEW_${tier.toUpperCase()}`,
+                    title: i18n.t(`rarity_${tier}`) || tier,
+                    brewery: 'BeerDex',
+                    type: i18n.t('reveal_preview_tag') || 'Aperçu',
+                    alcohol: '5.5%',
+                    volume: '33cl',
+                    rarity: tier,
+                    isSeasonal: tier === 'saisonniere',
+                    image: 'images/beer/default.png'
+                };
+            const fallbackImage = 'images/beer/default.png';
+            const displayImage = sampleBeer.image && !sampleBeer.image.includes('FUT.jpg')
+                ? sampleBeer.image
+                : fallbackImage;
+            showRarityReveal(sampleBeer, {
+                displayImage,
+                fallbackImage,
+                isPreview: true
+            });
+        });
+    }
 
     const toggleCardStatCount = container.querySelector('#toggle-card-stat-count');
     if (toggleCardStatCount) toggleCardStatCount.onchange = (e) => { Storage.savePreference('card_stat_count', e.target.checked); showToast(i18n.t('toast_preference_saved')); };

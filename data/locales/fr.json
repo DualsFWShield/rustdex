@@ -1541,5 +1541,8 @@
     "settings_perf_mode_title": "Mode Performance (Low-End)",
     "brewbrother_mood_label": "Envie du moment (Mood)",
     "brewbrother_no_strong_match": "Profil de recommandation global.",
-    "migration_dismissed": "Suggestion ignorée."
+    "migration_dismissed": "Suggestion ignorée.",
+    "settings_rarity_preview_title": "Galerie des Raretés (10 styles)",
+    "settings_rarity_preview_desc": "Touchez une rareté pour tester son animation de déblocage en plein écran",
+    "reveal_preview_tag": "APERÇU"
 }

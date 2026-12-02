@@ -116,36 +116,185 @@ class FeedbackEngine {
         this._osc('sine', 1200, 0, 0.05, 0.05); // High blip
     }
 
+    _noiseBurst(start, duration, filterFreq = 2000, vol = 0.06) {
+        const ctx = this._getOrCreateCtx();
+        if (!ctx) return;
+
+        const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = filterFreq;
+        filter.Q.value = 1.4;
+
+        const gain = ctx.createGain();
+        const t = ctx.currentTime + start;
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        source.start(t);
+        source.stop(t + duration + 0.02);
+    }
+
+    _sweep(type, startFreq, endFreq, start, duration, vol = 0.08) {
+        const ctx = this._getOrCreateCtx();
+        if (!ctx) return;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = type;
+        const t = ctx.currentTime + start;
+        osc.frequency.setValueAtTime(startFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + duration + 0.05);
+    }
+
+    async playRarityBuildup(rarity, step = 0) {
+        if (!this.enabledSound) return;
+        const key = rarity === 'ultra_legendary' ? 'ultra_legendaire' : (rarity || 'commun');
+
+        switch (key) {
+            case 'commun':
+                this._sweep('triangle', 320, 620, 0, 0.12, 0.06);
+                this._noiseBurst(0.05, 0.14, 3400, 0.035);
+                break;
+            case 'rare':
+                this._sweep('sine', 420, 980, 0, 0.45, 0.05);
+                this._osc('sine', 1174.66, 0.15, 0.2, 0.035);
+                break;
+            case 'saisonniere':
+                [587.33, 739.99, 880.00].forEach((freq, i) => {
+                    this._osc('sine', freq, i * 0.16, 0.45, 0.045);
+                });
+                break;
+            case 'super_rare':
+                if (step === 0) {
+                    this._sweep('sawtooth', 900, 260, 0, 0.14, 0.055);
+                    this._noiseBurst(0, 0.09, 4500, 0.04);
+                } else {
+                    this._sweep('sawtooth', 1280, 340, 0, 0.18, 0.07);
+                    this._noiseBurst(0, 0.12, 5200, 0.05);
+                }
+                break;
+            case 'epique':
+                this._sweep('triangle', 110, 260, 0, 0.9, 0.07);
+                this._osc('sine', 392.00, 0.25, 0.7, 0.04);
+                break;
+            case 'mythique': {
+                // Anvil strike (3 escalating hits)
+                const base = 180 + step * 45;
+                this._kick(0);
+                this._osc('square', base * 2.1, 0, 0.24, 0.055);
+                this._osc('triangle', base * 3.4, 0.01, 0.3, 0.045);
+                this._noiseBurst(0, 0.08, 3200, 0.05);
+                break;
+            }
+            case 'legendaire':
+                if (step === 0) {
+                    this._sweep('sine', 220, 440, 0, 0.85, 0.06);
+                } else {
+                    [440, 554.37, 659.25].forEach((freq, i) => {
+                        this._osc('triangle', freq, i * 0.14, 0.65, 0.05);
+                    });
+                }
+                break;
+            case 'ultra_legendaire':
+                if (step === 0) {
+                    this._sweep('sine', 160, 680, 0, 0.9, 0.065);
+                } else if (step === 1) {
+                    this._sweep('triangle', 320, 1046.5, 0, 0.9, 0.06);
+                } else {
+                    // Dramatic compression drop before freeze
+                    this._sweep('sine', 880, 110, 0, 0.22, 0.07);
+                }
+                break;
+            case 'fondateur':
+                if (step === 0) {
+                    this._osc('triangle', 293.66, 0, 0.9, 0.06);
+                    this._osc('sine', 587.33, 0.18, 0.85, 0.05);
+                } else {
+                    [440.00, 587.33, 739.99].forEach((freq, i) => {
+                        this._osc('sine', freq, i * 0.16, 0.95, 0.055);
+                    });
+                }
+                break;
+        }
+    }
+
     async playRarity(rarity) {
         if (!this.enabledSound) return;
+        const key = rarity === 'ultra_legendary' ? 'ultra_legendaire' : (rarity || 'commun');
 
-        switch (rarity) {
+        switch (key) {
+            case 'base':
+                this._sweep('sine', 300, 560, 0, 0.14, 0.075);
+                this._noiseBurst(0.02, 0.07, 2400, 0.03);
+                break;
             case 'commun':
-                this._osc('triangle', 440, 0, 0.2);
+                this._osc('triangle', 440, 0, 0.22, 0.09);
+                this._osc('sine', 554.37, 0.06, 0.24, 0.07);
+                this._osc('sine', 659.25, 0.12, 0.28, 0.06);
+                this._noiseBurst(0, 0.1, 3800, 0.03);
                 break;
-            case 'rare': // Major chord
-                this._osc('triangle', 440, 0, 0.4);
-                this._osc('triangle', 554.37, 0.05, 0.4); // C#
-                this._osc('triangle', 659.25, 0.1, 0.6); // E
+            case 'rare': // Sapphire crystal major 7th
+                this._osc('triangle', 440, 0, 0.45, 0.09);
+                this._osc('triangle', 554.37, 0.05, 0.45, 0.08);
+                this._osc('triangle', 659.25, 0.1, 0.55, 0.08);
+                this._osc('sine', 830.61, 0.16, 0.65, 0.06);
                 break;
-            case 'super_rare': // Higher + Sparkle
-                this._osc('sine', 523.25, 0, 0.5);
-                this._osc('sine', 659.25, 0.1, 0.5);
-                this._osc('sine', 783.99, 0.2, 0.5);
-                this._osc('square', 1046.50, 0.2, 0.5, 0.03);
+            case 'saisonniere': // Pastoral seasonal breeze arpeggio
+                [587.33, 739.99, 880.00, 987.77, 1174.66].forEach((freq, i) => {
+                    this._osc('sine', freq, i * 0.07, 0.85 - i * 0.08, 0.075);
+                });
+                this._osc('triangle', 1479.98, 0.34, 0.75, 0.04);
                 break;
-            case 'epique': // Mystery/Suspense (Diminished?)
-                this._osc('triangle', 392, 0, 1.0); // G4
-                this._osc('triangle', 466.16, 0.2, 1.0); // Bb4
-                this._osc('triangle', 554.37, 0.4, 1.0); // Db5
+            case 'super_rare': // Cryo-electric snap + high shimmer
                 this._kick(0);
+                this._noiseBurst(0, 0.14, 4800, 0.055);
+                this._osc('sine', 523.25, 0, 0.55, 0.09);
+                this._osc('sine', 659.25, 0.08, 0.55, 0.085);
+                this._osc('sine', 783.99, 0.16, 0.6, 0.085);
+                this._osc('square', 1046.50, 0.2, 0.55, 0.035);
+                this._osc('sine', 1567.98, 0.26, 0.65, 0.045);
                 break;
-            case 'mythique': // Epic Sweep
-                this._osc('sawtooth', 261.63, 0, 1.5, 0.2); // C4
-                this._osc('sawtooth', 392.00, 0.2, 1.5, 0.2); // G4
-                this._osc('sawtooth', 523.25, 0.4, 1.5, 0.2); // C5
-                this._osc('square', 1046.50, 0.6, 1.5, 0.1); // C6
-                this._kick(0.6);
+            case 'epique': // Arcane rift burst + deep sub + resonant fifth
+                this._kick(0);
+                this._osc('sine', 130.81, 0, 1.1, 0.11);
+                this._osc('triangle', 392.00, 0.04, 1.0, 0.085);
+                this._osc('triangle', 466.16, 0.16, 1.0, 0.08);
+                this._osc('triangle', 587.33, 0.28, 1.1, 0.08);
+                this._osc('sine', 1174.66, 0.38, 0.9, 0.045);
+                break;
+            case 'mythique': // Forge eruption slam
+                this._kick(0);
+                this._noiseBurst(0, 0.26, 1800, 0.07);
+                this._osc('sawtooth', 261.63, 0, 1.35, 0.075);
+                this._osc('sawtooth', 392.00, 0.12, 1.35, 0.075);
+                this._osc('sawtooth', 523.25, 0.24, 1.4, 0.08);
+                this._osc('square', 1046.50, 0.36, 1.2, 0.045);
                 break;
             case 'legendaire': // Warm golden triumphant arpeggio
                 this._kick(0);
@@ -158,7 +307,6 @@ class FeedbackEngine {
                 this._osc('sine', 1567.98, 0.62, 1.1, 0.08); // G6 warm crest
                 break;
             case 'ultra_legendaire': // Celestial prismatic shimmer chord + rising harmonic cascade
-            case 'ultra_legendary':
                 this._kick(0);
                 this._osc('sine', 130.81, 0, 1.8, 0.14); // Deep celestial sub C3
                 [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98, 2093.00].forEach((freq, i) => {

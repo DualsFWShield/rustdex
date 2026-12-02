@@ -244,7 +244,6 @@ body.card-style-glass .skeleton-card,
 body.card-style-glass .bac-widget-home,
 body.card-style-glass .brewbrother-active-banner,
 body.card-style-glass .active-filters-bar,
-body.card-style-glass .unrated-banner-modern,
 body.card-style-glass .settings-accordion,
 body.card-style-glass .settings-search-box,
 body.card-style-glass .stat-card,
@@ -413,55 +412,45 @@ body.card-style-glass .beer-card:active {
 }
 
 /* --------------------------------------------------------------------------
-   2. Sliding + Interactive Draggable Navigation Pill (All Styles)
+   2. Sliding + Interactive Draggable Navigation Pill (Liquid Glass ONLY)
    -------------------------------------------------------------------------- */
-.bottom-nav.has-sliding-pill {
+body.card-style-glass .bottom-nav.has-sliding-pill {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
 }
 
-@media (max-width: 767px) {
-    body:not(.card-style-glass) .bottom-nav.has-sliding-pill {
-        position: relative;
-    }
-}
-
 @media (min-width: 768px) {
-    body.nav-style-docked .bottom-nav.has-sliding-pill {
+    body.card-style-glass.nav-style-docked .bottom-nav.has-sliding-pill {
         position: relative;
     }
 }
 
-.bottom-nav.has-sliding-pill .nav-item {
+body.card-style-glass .bottom-nav.has-sliding-pill .nav-item {
     position: relative;
     z-index: 2;
 }
 
-/* Hide legacy static active pill & underline when sliding pill is active */
-.bottom-nav.has-sliding-pill .nav-item.active,
-body.card-style-glass .bottom-nav.has-sliding-pill .nav-item.active,
-body.card-style-nothing .bottom-nav.has-sliding-pill .nav-item.active {
+/* Hide legacy static active pill & underline ONLY when Liquid Glass sliding pill is active */
+body.card-style-glass .bottom-nav.has-sliding-pill .nav-item.active {
     background: transparent !important;
     box-shadow: none !important;
 }
 
-.bottom-nav.has-sliding-pill .nav-item.active::after,
-body.card-style-glass .bottom-nav.has-sliding-pill .nav-item.active::after,
-body.card-style-nothing .bottom-nav.has-sliding-pill .nav-item.active::after {
+body.card-style-glass .bottom-nav.has-sliding-pill .nav-item.active::after {
     display: none !important;
     content: none !important;
 }
 
-.bottom-nav.has-sliding-pill .nav-item.is-pill-hover {
+body.card-style-glass .bottom-nav.has-sliding-pill .nav-item.is-pill-hover {
     color: var(--accent-gold);
 }
 
-.bottom-nav.has-sliding-pill .nav-item.is-pill-hover svg {
+body.card-style-glass .bottom-nav.has-sliding-pill .nav-item.is-pill-hover svg {
     transform: translateY(-1px) scale(1.05);
 }
 
-.nav-sliding-pill {
+body.card-style-glass .nav-sliding-pill {
     position: absolute;
     top: 0;
     left: 0;
@@ -470,51 +459,6 @@ body.card-style-nothing .bottom-nav.has-sliding-pill .nav-item.active::after {
     border-radius: 999px;
     will-change: transform, width;
     transform-origin: center center;
-    /* Default theme indicator pill */
-    background: color-mix(in srgb, var(--accent-gold) 16%, rgba(255, 255, 255, 0.06));
-    border: 1px solid color-mix(in srgb, var(--accent-gold) 36%, transparent);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        0 4px 12px rgba(0, 0, 0, 0.24);
-    transition:
-        transform 340ms cubic-bezier(0.32, 1.18, 0.45, 1),
-        width 340ms cubic-bezier(0.32, 1.18, 0.45, 1),
-        opacity 160ms ease,
-        box-shadow 200ms ease,
-        border-color 200ms ease,
-        background 200ms ease;
-}
-
-[data-color-scheme="light"] .nav-sliding-pill {
-    background: color-mix(in srgb, var(--accent-gold) 15%, rgba(0, 0, 0, 0.03));
-    border: 1px solid color-mix(in srgb, var(--accent-gold) 36%, transparent);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.72),
-        0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.nav-sliding-pill.is-immediate {
-    transition: none !important;
-}
-
-.nav-sliding-pill.is-hidden {
-    opacity: 0 !important;
-}
-
-.nav-sliding-pill.is-dragging {
-    transition:
-        opacity 140ms ease,
-        box-shadow 180ms ease,
-        border-color 180ms ease,
-        background 180ms ease !important;
-    border-color: color-mix(in srgb, var(--accent-gold) 58%, rgba(255, 255, 255, 0.4));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.35),
-        0 6px 18px color-mix(in srgb, var(--accent-gold) 24%, rgba(0, 0, 0, 0.34));
-}
-
-/* Liquid Glass Pill Capsule (iOS 26 Elevated Glass Lens) */
-body.card-style-glass .nav-sliding-pill {
     background: linear-gradient(
         180deg,
         rgba(255, 255, 255, 0.26) 0%,
@@ -525,6 +469,21 @@ body.card-style-glass .nav-sliding-pill {
         inset 0 1px 0 rgba(255, 255, 255, 0.68),
         inset 0 -1px 0 rgba(0, 0, 0, 0.16),
         0 4px 16px rgba(0, 0, 0, 0.24);
+    transition:
+        transform 340ms cubic-bezier(0.32, 1.18, 0.45, 1),
+        width 340ms cubic-bezier(0.32, 1.18, 0.45, 1),
+        opacity 160ms ease,
+        box-shadow 200ms ease,
+        border-color 200ms ease,
+        background 200ms ease;
+}
+
+body.card-style-glass .nav-sliding-pill.is-immediate {
+    transition: none !important;
+}
+
+body.card-style-glass .nav-sliding-pill.is-hidden {
+    opacity: 0 !important;
 }
 
 body.card-style-glass .nav-sliding-pill.is-sliding,
@@ -539,6 +498,14 @@ body.card-style-glass .nav-sliding-pill.is-dragging {
         inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
         inset 0 0 12px rgba(255, 255, 255, 0.16),
         0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+body.card-style-glass .nav-sliding-pill.is-dragging {
+    transition:
+        opacity 140ms ease,
+        box-shadow 180ms ease,
+        border-color 180ms ease,
+        background 180ms ease !important;
 }
 
 [data-color-scheme="light"] body.card-style-glass .nav-sliding-pill {
@@ -567,55 +534,15 @@ body.card-style-glass .nav-sliding-pill.is-dragging {
         0 8px 22px rgba(25, 20, 15, 0.16);
 }
 
-/* Flat Pill */
-body.card-style-flat .nav-sliding-pill {
-    background: color-mix(in srgb, var(--accent-gold) 16%, var(--bg-card));
-    border: 1.5px solid var(--accent-gold);
-    box-shadow: none;
-}
-
-/* Neon Pill */
-body.card-style-neon .nav-sliding-pill {
-    background: color-mix(in srgb, var(--accent-gold) 18%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent-gold) 65%, transparent);
-    box-shadow:
-        0 0 16px color-mix(in srgb, var(--accent-gold) 36%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-body.card-style-neon .nav-sliding-pill.is-dragging {
-    box-shadow:
-        0 0 24px color-mix(in srgb, var(--accent-gold) 55%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.34);
-}
-
-/* Nothing OS Pill */
-body.card-style-nothing .nav-sliding-pill {
-    background: rgba(255, 255, 255, 0.09);
-    border: 1px solid var(--no-accent, #FF3030);
-    box-shadow: none;
-}
-
-[data-color-scheme="light"] body.card-style-nothing .nav-sliding-pill {
-    background: rgba(0, 0, 0, 0.06);
-    border: 1px solid var(--no-accent, #FF3030);
-    box-shadow: none;
-}
-
-body.card-style-nothing .bottom-nav.has-sliding-pill .nav-item.is-pill-hover {
-    color: var(--no-text-primary, var(--text-primary));
-}
-
 /* --------------------------------------------------------------------------
    Performance & Reduced Motion Guards
    -------------------------------------------------------------------------- */
-body.perf-low-end .nav-sliding-pill,
 body.perf-low-end.card-style-glass .nav-sliding-pill {
     box-shadow: none;
 }
 
-body.reduced-motion .nav-sliding-pill,
-body.reduced-motion .bottom-nav.has-sliding-pill .nav-item,
+body.reduced-motion.card-style-glass .nav-sliding-pill,
+body.reduced-motion.card-style-glass .bottom-nav.has-sliding-pill .nav-item,
 body.reduced-motion.card-style-glass .beer-card,
 body.reduced-motion.card-style-glass .icon-btn,
 body.reduced-motion.card-style-glass .setting-btn {
@@ -624,8 +551,8 @@ body.reduced-motion.card-style-glass .setting-btn {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .nav-sliding-pill,
-    .bottom-nav.has-sliding-pill .nav-item,
+    body.card-style-glass .nav-sliding-pill,
+    body.card-style-glass .bottom-nav.has-sliding-pill .nav-item,
     body.card-style-glass .beer-card,
     body.card-style-glass .icon-btn,
     body.card-style-glass .setting-btn {

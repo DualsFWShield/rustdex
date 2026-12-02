@@ -1542,5 +1542,8 @@
     "settings_perf_mode_title": "Performance Mode (Low-End)",
     "brewbrother_mood_label": "Current Mood",
     "brewbrother_no_strong_match": "Overall recommendation profile.",
-    "migration_dismissed": "Suggestion dismissed."
+    "migration_dismissed": "Suggestion dismissed.",
+    "settings_rarity_preview_title": "Rarity Gallery (10 styles)",
+    "settings_rarity_preview_desc": "Tap any rarity to preview its full-screen unlock animation",
+    "reveal_preview_tag": "PREVIEW"
 }

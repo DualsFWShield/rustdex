@@ -7,7 +7,7 @@
 
 import * as Storage from './storage.js';
 import * as LiquidGlass from './liquid-glass.js';
-import { syncNavPill } from './nav-pill.js';
+import { initNavPill, destroyNavPill, syncNavPill } from './nav-pill.js';
 
 // ============================== //
 // Customizable CSS Variables     //
@@ -481,13 +481,18 @@ export function applyCardStyle(styleKey = Storage.getPreference('pref_card_style
         if (valid === 'nothing') {
             _ensureStylesheetLink('font-style-nothing', FONTS.dotgothic.url);
         }
-        if (valid === 'glass' && !document.body.classList.contains('perf-low-end')) {
-            LiquidGlass.enableLiquidGlass(Storage.getPreference('pref_glass_quality', 'full'));
+        if (valid === 'glass') {
+            if (!document.body.classList.contains('perf-low-end')) {
+                LiquidGlass.enableLiquidGlass(Storage.getPreference('pref_glass_quality', 'full'));
+            } else {
+                LiquidGlass.disableLiquidGlass();
+            }
+            initNavPill();
         } else {
             LiquidGlass.disableLiquidGlass();
+            destroyNavPill();
         }
     }
-    syncNavPill(true);
 }
 
 export function applyReducedMotion(enabled = Storage.getPreference('pref_reduced_motion', false)) {

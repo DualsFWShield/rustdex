@@ -21,7 +21,7 @@ import { updateWidgetData } from './widget-bridge.js';
 import { renderFoodPairingSection } from './pairing.js';
 import { openCompareModal } from './compare.js';
 import { openBeerPassport } from './passport.js';
-import { playRarityReveal } from './rarity-reveal.js';
+import { showRarityReveal } from './rarity-reveal.js';
 
 import {
     getModalContainer,
@@ -1698,8 +1698,15 @@ export function renderBeerDetail(beer, onSave) {
 
         showToast(i18n.t('toast_glou_glou', { vol: vol }));
 
-        // Premium Reveal Sequence if FIRST TIME
-        if (wasLocked && beer.rarity && beer.rarity !== 'base') {
+        // Premium Reveal Sequence if FIRST TIME (all 10 rarities including base & saisonniere)
+        if (wasLocked) {
+            const effectiveRarity = (beer.isSeasonal && (!beer.rarity || beer.rarity === 'base'))
+                ? 'saisonniere'
+                : (beer.rarity || 'base');
+            const effectiveBeer = (effectiveRarity !== beer.rarity)
+                ? { ...beer, rarity: effectiveRarity }
+                : beer;
+
             const fallbackImage = isKeg(beer.volume) ? 'images/beer/FUT.jpg' : 'images/beer/default.png';
             let displayImage = beer.image;
             if (!displayImage || isMissingImage(displayImage) || (displayImage.includes('FUT.jpg') && !isKeg(beer.volume))) {
@@ -1708,18 +1715,18 @@ export function renderBeerDetail(beer, onSave) {
             const cachedDisplayImage = _bgCachedSrc(displayImage);
             if (cachedDisplayImage) displayImage = cachedDisplayImage;
 
-            playRarityReveal(beer, {
+            showRarityReveal(effectiveBeer, {
                 displayImage,
                 fallbackImage,
                 isKeg: isKeg(beer.volume),
                 onComplete: () => {
                     wrapper.classList.remove('modal-rarity-base');
-                    wrapper.classList.add(`modal-rarity-${beer.rarity}`);
+                    wrapper.classList.add(`modal-rarity-${effectiveRarity}`);
 
                     initRarityLogic(true);
                     applyRarityAnimations(wrapper);
 
-                    const badge = wrapper.querySelector(`.rarity-${beer.rarity}`);
+                    const badge = wrapper.querySelector(`.rarity-${effectiveRarity}`) || wrapper.querySelector('.rarity-badge');
                     const reducedMotion = document.body.classList.contains('reduced-motion')
                         || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
                     if (badge && !reducedMotion) {

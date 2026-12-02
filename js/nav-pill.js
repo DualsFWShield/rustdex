@@ -126,7 +126,12 @@ function _applyPillGeometry(left, top, width, height, immediate, targetEl) {
  * @param {HTMLElement|null} [overrideItem=null] - Optional target .nav-item override.
  */
 export function syncNavPill(immediate = false, overrideItem = null) {
-    if (typeof document === 'undefined' || !_nav || !_pill || !_nav.isConnected) return;
+    if (typeof document === 'undefined') return;
+    if (!document.body?.classList.contains('card-style-glass')) {
+        if (_nav || _pill) destroyNavPill();
+        return;
+    }
+    if (!_nav || !_pill || !_nav.isConnected) return;
     if (_drag?.isDragging) return;
 
     const visibleItems = _getVisibleItems(_nav);
@@ -433,6 +438,10 @@ function _attachObservers(nav) {
  */
 export function initNavPill() {
     if (typeof document === 'undefined') return;
+    if (!document.body?.classList.contains('card-style-glass')) {
+        destroyNavPill();
+        return;
+    }
     const nav = document.querySelector('.bottom-nav');
     if (!nav) return;
 

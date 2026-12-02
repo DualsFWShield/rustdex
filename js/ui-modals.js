@@ -320,8 +320,10 @@ export function showAlertModal(message, opts = {}) {
 }
 
 const RARITY_BADGE_ANIM_MAP = [
+    ['rarity-base', 'anim-base'],
     ['rarity-commun', 'anim-commun'],
     ['rarity-rare', 'anim-rare'],
+    ['rarity-saisonniere', 'anim-saisonniere'],
     ['rarity-super_rare', 'anim-super_rare'],
     ['rarity-epique', 'anim-epique'],
     ['rarity-mythique', 'anim-mythique'],
