@@ -178,20 +178,20 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
                 ?: prefs.getString("bac_message", "") ?: ""
             val timeToDrive = liveEval?.timeToDrive
                 ?: optNonEmpty(json, "time_to_drive")
-                ?: prefs.getString("time_to_drive", "✅") ?: "✅"
+                ?: prefs.getString("time_to_drive", "\u2705") ?: "\u2705"
             val timeToZero = liveEval?.timeToZero
                 ?: optNonEmpty(json, "time_to_zero") ?: ""
             val monthlyCount = optNonEmpty(json, "monthly_count")
                 ?: prefs.getString("monthly_count", "0") ?: "0"
             val monthlyLabel = optNonEmpty(json, "monthly_label") ?: "$monthlyCount ce mois"
             val monthlyShort = optNonEmpty(json, "monthly_short") ?: "$monthlyCount/m"
-            val vehicleEmoji = optNonEmpty(json, "vehicle_emoji") ?: "🚗"
+            val vehicleEmoji = optNonEmpty(json, "vehicle_emoji") ?: "\uD83D\uDE97"
             val headerLabel = optNonEmpty(json, "header_label")
                 ?: if (style.cardStyle == "nothing") "BEERDEX // BAC" else "BEERDEX"
             val lastUpdateTime = optNonEmpty(json, "last_update_time") ?: ""
             val displayTime = when {
-                liveEval != null -> "↻ ${liveEval.liveTime}"
-                lastUpdateTime.isNotEmpty() -> "↻ $lastUpdateTime"
+                liveEval != null -> "\u21BB ${liveEval.liveTime}"
+                lastUpdateTime.isNotEmpty() -> "\u21BB $lastUpdateTime"
                 else -> ""
             }
 
@@ -336,8 +336,10 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             if (showChart && chartBitmap != null) {
                 views.setImageViewBitmap(R.id.widget_chart, chartBitmap)
                 views.setViewVisibility(R.id.widget_chart, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_footer_spacer, View.GONE)
             } else {
                 views.setViewVisibility(R.id.widget_chart, View.GONE)
+                views.setViewVisibility(R.id.widget_footer_spacer, View.VISIBLE)
             }
 
             // Footer chips
@@ -357,13 +359,15 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             )
 
             val isNarrow = widthDp < 210
-            if (!isNarrow && timeToZero.isNotEmpty()) {
+            val showZeroChip = !isNarrow && timeToZero.isNotEmpty() && timeToZero != "\u2705"
+            if (showZeroChip) {
+                val zeroLabel = "\u23F3 $timeToZero"
                 views.setViewVisibility(R.id.widget_zero_chip, View.VISIBLE)
-                views.setTextViewText(R.id.widget_time_zero, timeToZero)
+                views.setTextViewText(R.id.widget_time_zero, zeroLabel)
                 views.setTextColor(R.id.widget_time_zero, style.textSecondary)
                 views.setImageViewBitmap(
                     R.id.widget_zero_pill_bg,
-                    renderPillBitmap(chipFill, chipStroke, estimatePillWidthPx(timeToZero, 11f), pillHeightPx, pillStrokeDensity)
+                    renderPillBitmap(chipFill, chipStroke, estimatePillWidthPx(zeroLabel, 11f), pillHeightPx, pillStrokeDensity)
                 )
             } else {
                 views.setViewVisibility(R.id.widget_zero_chip, View.GONE)
@@ -550,7 +554,7 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
     }
 
     private fun formatDuration(hours: Double): String {
-        if (hours <= 0.0) return "✅"
+        if (hours <= 0.0) return "\u2705"
         val h = floor(hours).toInt()
         val m = ((hours - h) * 60.0).roundToInt()
         val adjH = if (m >= 60) h + 1 else h
@@ -1194,7 +1198,7 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onEnabled(context: Context) {
-        // Widget added for the first time — no special action needed
+        // Widget added for the first time - no special action needed
     }
 
     override fun onDisabled(context: Context) {
