@@ -9,6 +9,15 @@ import * as Storage from './storage.js';
 import { Feedback } from './feedback.js';
 import * as BAC from './bac.js';
 import * as Theme from './theme.js';
+import * as GlyphMatrix from './glyph-matrix.js';
+import {
+    getWidgetSettings,
+    saveWidgetSettings,
+    resolveWidgetStyle,
+    buildWidgetPayload,
+    drawMiniChartDataUrl,
+    updateWidgetData
+} from './widget-bridge.js';
 import { showRarityReveal, RARITY_ORDER, RARITY_CONFIG, normalizeRarity } from './rarity-reveal.js';
 import {
     showToast,
@@ -318,6 +327,25 @@ function _restoreSettingsConditionalVisibility(container) {
     container.querySelectorAll('.party-sub-row').forEach(r => {
         r.style.display = partyEnabled ? 'flex' : 'none';
     });
+
+    const widgetSync = Storage.getPreference('widget_sync_theme', true);
+    const widgetCustomPanel = container.querySelector('#widget-custom-theme-panel');
+    if (widgetCustomPanel) widgetCustomPanel.style.display = widgetSync ? 'none' : 'flex';
+
+    const widgetTransparent = Storage.getPreference('widget_transparent', false);
+    const widgetOpacityRow = container.querySelector('#row-widget-opacity');
+    if (widgetOpacityRow) widgetOpacityRow.style.display = widgetTransparent ? 'flex' : 'none';
+
+    const glassQualRow = container.querySelector('#row-glass-quality');
+    if (glassQualRow) glassQualRow.style.display = Storage.getPreference('pref_card_style', 'default') === 'glass' ? 'flex' : 'none';
+
+    const glyphRow = container.querySelector('#glyph-matrix-settings-row');
+    if (glyphRow) {
+        const supported = glyphRow.dataset.glyphSupported === 'true';
+        glyphRow.style.display = supported ? 'flex' : 'none';
+    }
+    const glyphSubpanel = container.querySelector('#glyph-matrix-subpanel');
+    if (glyphSubpanel) glyphSubpanel.style.display = GlyphMatrix.isEnabled() ? 'flex' : 'none';
 }
 
 function _applyOneAtATimeAccordion(container, targetGroup) {
@@ -341,6 +369,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
     const currentPreset = Theme.getActivePreset();
     const currentColors = Theme.getActiveColors();
     const savedMapScope = Storage.getDefaultMapScope();
+    const widgetSettings = getWidgetSettings();
 
     const makeAccordion = (groupId, icon, title, subtitle, innerHtml) => {
         const isOpen = _activeSettingsGroup === groupId;
@@ -509,6 +538,106 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                     <input type="checkbox" class="toggle-switch" id="toggle-museum" ${Storage.getPreference('museumThemeEnabled', false) ? 'checked' : ''}>
                     <span class="slider round"></span>
                 </label>
+            </div>
+        </div>
+
+        <div id="widget-settings-block" class="setting-row setting-row--stack widget-settings-block" data-keywords="widget android transparent transparence opacite opacité theme thème style sync accueil home screen">
+            <div class="setting-info">
+                <span class="setting-title" data-i18n="widget_settings_title">${i18n.t('widget_settings_title')}</span>
+                <span class="setting-desc" data-i18n="widget_settings_desc">${i18n.t('widget_settings_desc')}</span>
+            </div>
+
+            <div class="widget-preview-stage wall-vivid" id="widget-preview-stage">
+                <div class="widget-preview-topbar">
+                    <span class="widget-preview-label" data-i18n="widget_preview_label">${i18n.t('widget_preview_label')}</span>
+                    <div class="widget-wall-switcher" role="group" aria-label="${i18n.t('widget_preview_label')}">
+                        <button type="button" class="widget-wall-btn" data-wall="dark" data-i18n="widget_preview_wall_dark">${i18n.t('widget_preview_wall_dark')}</button>
+                        <button type="button" class="widget-wall-btn is-active" data-wall="vivid" data-i18n="widget_preview_wall_vivid">${i18n.t('widget_preview_wall_vivid')}</button>
+                        <button type="button" class="widget-wall-btn" data-wall="light" data-i18n="widget_preview_wall_light">${i18n.t('widget_preview_wall_light')}</button>
+                    </div>
+                </div>
+                <div class="beerdex-widget-preview" id="beerdex-widget-preview"></div>
+            </div>
+
+            <div class="setting-sublist">
+                <div class="setting-subitem">
+                    <div class="setting-info">
+                        <span class="setting-title" data-i18n="widget_sync_title">${i18n.t('widget_sync_title')}</span>
+                        <span class="setting-desc" data-i18n="widget_sync_desc">${i18n.t('widget_sync_desc')}</span>
+                    </div>
+                    <div class="setting-action">
+                        <label class="switch">
+                            <input type="checkbox" class="toggle-switch" id="toggle-widget-sync" ${widgetSettings.syncTheme ? 'checked' : ''}>
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="widget-custom-theme-panel" class="widget-custom-theme-panel" style="display:${widgetSettings.syncTheme ? 'none' : 'flex'};">
+                    <span class="setting-desc" data-i18n="widget_theme_label">${i18n.t('widget_theme_label')}</span>
+                    <div id="widget-presets-grid" class="theme-presets-grid">
+                        ${Object.entries(Theme.THEME_PRESETS).map(([key, preset]) => {
+                            const isActive = widgetSettings.themePreset === key;
+                            return `<button type="button" class="theme-preset-btn widget-preset-btn ${isActive ? 'is-active' : ''}" data-widget-preset="${key}">
+                                <span class="theme-preset-swatch" style="background:${preset.colors['--accent-gold']};"></span>
+                                <span class="theme-preset-emoji">${preset.emoji}</span>
+                                <span>${preset.name}</span>
+                            </button>`;
+                        }).join('')}
+                        <button type="button" class="theme-preset-btn widget-preset-btn ${widgetSettings.themePreset === 'museum' ? 'is-active' : ''}" data-widget-preset="museum">
+                            <span class="theme-preset-swatch" style="background:#C9A84C;"></span>
+                            <span class="theme-preset-emoji">🏛️</span>
+                            <span data-i18n="widget_theme_museum">${i18n.t('widget_theme_museum')}</span>
+                        </button>
+                        <button type="button" class="theme-preset-btn widget-preset-btn ${widgetSettings.themePreset === 'custom' ? 'is-active' : ''}" data-widget-preset="custom">
+                            <span class="theme-preset-swatch" style="background:conic-gradient(#ff00cc,#ffc000,#00bcd4,#ff00cc);"></span>
+                            <span class="theme-preset-emoji">✏️</span>
+                            <span>Custom</span>
+                        </button>
+                    </div>
+
+                    <div class="setting-row--split widget-style-split">
+                        <div class="setting-split-col">
+                            <span class="setting-desc" data-i18n="widget_style_label">${i18n.t('widget_style_label')}</span>
+                            <select id="select-widget-card-style" class="form-select">
+                                <option value="default" ${widgetSettings.cardStyle === 'default' ? 'selected' : ''}>Standard</option>
+                                <option value="glass" ${widgetSettings.cardStyle === 'glass' ? 'selected' : ''}>Liquid Glass (Apple)</option>
+                                <option value="nothing" ${widgetSettings.cardStyle === 'nothing' ? 'selected' : ''}>Nothing OS (Dot-Matrix)</option>
+                                <option value="flat" ${widgetSettings.cardStyle === 'flat' ? 'selected' : ''}>Plat (Flat)</option>
+                                <option value="neon" ${widgetSettings.cardStyle === 'neon' ? 'selected' : ''}>Néon</option>
+                            </select>
+                        </div>
+                        <div class="setting-split-col">
+                            <span class="setting-desc" data-i18n="widget_radius_label">${i18n.t('widget_radius_label')}</span>
+                            <select id="select-widget-card-radius" class="form-select">
+                                ${Object.entries(Theme.CARD_RADII).map(([k, cfg]) => `<option value="${k}" ${widgetSettings.cardRadius === k ? 'selected' : ''}>${cfg.label}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-subitem">
+                    <div class="setting-info">
+                        <span class="setting-title" data-i18n="widget_transparent_title">${i18n.t('widget_transparent_title')}</span>
+                        <span class="setting-desc" data-i18n="widget_transparent_desc">${i18n.t('widget_transparent_desc')}</span>
+                    </div>
+                    <div class="setting-action">
+                        <label class="switch">
+                            <input type="checkbox" class="toggle-switch" id="toggle-widget-transparent" ${widgetSettings.transparent ? 'checked' : ''}>
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="setting-subitem widget-opacity-row" id="row-widget-opacity" style="display:${widgetSettings.transparent ? 'flex' : 'none'};">
+                    <div class="setting-info">
+                        <span class="setting-title" data-i18n="widget_opacity_title">${i18n.t('widget_opacity_title')}</span>
+                    </div>
+                    <div class="widget-opacity-control">
+                        <input type="range" id="range-widget-opacity" class="widget-opacity-slider" min="0" max="75" step="5" value="${widgetSettings.bgOpacity}">
+                        <span id="widget-opacity-val" class="widget-opacity-badge">${widgetSettings.bgOpacity === 0 ? i18n.t('widget_opacity_total') : `${widgetSettings.bgOpacity}%`}</span>
+                    </div>
+                </div>
             </div>
         </div>
     `;
@@ -1161,6 +1290,44 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                 </label>
             </div>
         </div>
+
+        <div id="glyph-matrix-settings-row" class="setting-row setting-row--stack" style="display:none;" data-glyph-supported="false" data-keywords="nothing glyph matrix led 25x25 matrice phone 3 chope bac alcoolemie">
+            <div class="setting-subitem">
+                <div class="setting-info">
+                    <span class="setting-title" data-i18n="settings_glyph_title">${i18n.t('settings_glyph_title')}</span>
+                    <span class="setting-desc" data-i18n="settings_glyph_desc">${i18n.t('settings_glyph_desc')}</span>
+                </div>
+                <div class="setting-action">
+                    <label class="switch">
+                        <input type="checkbox" class="toggle-switch" id="toggle-feat-glyph-matrix" ${GlyphMatrix.isEnabled() ? 'checked' : ''}>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="glyph-matrix-subpanel" class="setting-sublist" style="display:${GlyphMatrix.isEnabled() ? 'flex' : 'none'};">
+                <div class="setting-subitem">
+                    <div class="setting-info">
+                        <span class="setting-desc" data-i18n="settings_glyph_after_drink_label">${i18n.t('settings_glyph_after_drink_label')}</span>
+                    </div>
+                    <div class="setting-action">
+                        <select id="select-glyph-after-drink" class="form-select">
+                            <option value="pour_and_bac" ${GlyphMatrix.getAfterDrinkMode() === 'pour_and_bac' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_bac">${i18n.t('settings_glyph_mode_pour_bac')}</option>
+                            <option value="pour_and_monthly" ${GlyphMatrix.getAfterDrinkMode() === 'pour_and_monthly' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_monthly">${i18n.t('settings_glyph_mode_pour_monthly')}</option>
+                            <option value="dashboard" ${GlyphMatrix.getAfterDrinkMode() === 'dashboard' ? 'selected' : ''} data-i18n="settings_glyph_mode_dashboard">${i18n.t('settings_glyph_mode_dashboard')}</option>
+                            <option value="pour_only" ${GlyphMatrix.getAfterDrinkMode() === 'pour_only' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_only">${i18n.t('settings_glyph_mode_pour_only')}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-btn-row">
+                    <button type="button" id="btn-glyph-test-pour" class="setting-btn">🍺 <span data-i18n="settings_glyph_btn_test">${i18n.t('settings_glyph_btn_test')}</span></button>
+                    <button type="button" id="btn-glyph-test-bac" class="setting-btn">🩸 <span data-i18n="settings_glyph_btn_bac">${i18n.t('settings_glyph_btn_bac')}</span></button>
+                    <button type="button" id="btn-glyph-test-monthly" class="setting-btn">📊 <span data-i18n="settings_glyph_btn_monthly">${i18n.t('settings_glyph_btn_monthly')}</span></button>
+                    <button type="button" id="btn-glyph-test-dashboard" class="setting-btn">✨ <span data-i18n="settings_glyph_btn_dashboard">${i18n.t('settings_glyph_btn_dashboard')}</span></button>
+                </div>
+            </div>
+        </div>
     `;
 
     const defaultStatsOrder = ['progression', 'equivalences', 'bac', 'streak', 'history', 'calendar', 'achievements', 'map', 'brewbrother'];
@@ -1424,10 +1591,153 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
         });
     }
 
+    const hexToRgba = (hex, alpha) => {
+        const clean = (hex || '#16161c').replace('#', '');
+        const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+        const num = parseInt(full, 16);
+        if (Number.isNaN(num)) return `rgba(22, 22, 28, ${alpha})`;
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    const refreshWidgetPreview = () => {
+        const previewEl = container.querySelector('#beerdex-widget-preview');
+        if (!previewEl) return;
+
+        const style = resolveWidgetStyle();
+        const payload = buildWidgetPayload({ demoIfEmpty: true });
+        const chartUrl = drawMiniChartDataUrl({ color: payload.bac_color }, style, { demoIfEmpty: true });
+
+        const c = style.colors || {};
+        const opacityRatio = style.transparent ? (style.bg_opacity / 100) : 1;
+        const bgAlpha = style.transparent ? opacityRatio : 1;
+
+        previewEl.className = [
+            'beerdex-widget-preview',
+            `w-style-${style.card_style || 'default'}`,
+            `w-radius-${style.card_radius || 'default'}`,
+            `w-scheme-${style.color_scheme || 'dark'}`,
+            style.museum ? 'w-style-museum' : '',
+            style.transparent ? 'w-transparent' : ''
+        ].filter(Boolean).join(' ');
+
+        previewEl.style.setProperty('--w-bg-dark', c.bg_dark || '#0a0a0c');
+        previewEl.style.setProperty('--w-bg-card', c.bg_card || '#16161c');
+        previewEl.style.setProperty('--w-bg-card-hover', c.bg_card_hover || '#1e1e26');
+        previewEl.style.setProperty('--w-text-primary', c.text_primary || '#ffffff');
+        previewEl.style.setProperty('--w-text-secondary', c.text_secondary || '#a0a0a0');
+        previewEl.style.setProperty('--w-accent-gold', c.accent_gold || '#ffc000');
+        previewEl.style.setProperty('--w-accent-amber', c.accent_amber || '#d97706');
+        previewEl.style.setProperty('--w-border-color', c.border_color || 'rgba(255,255,255,0.12)');
+        previewEl.style.setProperty('--w-success', c.success || '#4caf50');
+        previewEl.style.setProperty('--w-danger', c.danger || '#ff5252');
+        previewEl.style.setProperty('--w-bac-color', payload.bac_color || '#4caf50');
+        previewEl.style.setProperty('--w-bg-opacity', String(bgAlpha));
+        previewEl.style.setProperty('--w-card-bg-rgba', hexToRgba(c.bg_card || '#16161c', bgAlpha));
+
+        previewEl.innerHTML = '';
+
+        if (style.card_style !== 'nothing') {
+            const accentBar = document.createElement('div');
+            accentBar.className = 'w-accent-bar';
+            previewEl.appendChild(accentBar);
+        }
+
+        const inner = document.createElement('div');
+        inner.className = 'w-inner';
+
+        const header = document.createElement('div');
+        header.className = 'w-header';
+
+        const headerLeft = document.createElement('div');
+        headerLeft.className = 'w-header-left';
+
+        const dot = document.createElement('span');
+        dot.className = 'w-header-dot';
+        headerLeft.appendChild(dot);
+
+        const titleEl = document.createElement('span');
+        titleEl.className = 'w-header-title';
+        titleEl.textContent = payload.header_label || 'BEERDEX';
+        headerLeft.appendChild(titleEl);
+
+        header.appendChild(headerLeft);
+
+        const statusPill = document.createElement('span');
+        statusPill.className = 'w-status-pill';
+        statusPill.textContent = payload.bac_title || 'Sober';
+        header.appendChild(statusPill);
+
+        inner.appendChild(header);
+
+        const heroRow = document.createElement('div');
+        heroRow.className = 'w-hero-row';
+
+        const bacGroup = document.createElement('div');
+        bacGroup.className = 'w-bac-group';
+
+        const bacVal = document.createElement('span');
+        bacVal.className = 'w-bac-value';
+        bacVal.textContent = payload.bac_value || '0.00';
+        bacGroup.appendChild(bacVal);
+
+        const bacUnit = document.createElement('span');
+        bacUnit.className = 'w-bac-unit';
+        bacUnit.textContent = payload.bac_unit || 'g/L';
+        bacGroup.appendChild(bacUnit);
+
+        heroRow.appendChild(bacGroup);
+
+        const timeEl = document.createElement('span');
+        timeEl.className = 'w-timestamp';
+        timeEl.textContent = payload.last_update_time || '';
+        heroRow.appendChild(timeEl);
+
+        inner.appendChild(heroRow);
+
+        if (payload.bac_message) {
+            const msgEl = document.createElement('div');
+            msgEl.className = 'w-status-msg';
+            msgEl.textContent = payload.bac_message;
+            inner.appendChild(msgEl);
+        }
+
+        if (chartUrl) {
+            const chartWrap = document.createElement('div');
+            chartWrap.className = 'w-chart-wrap';
+            const img = document.createElement('img');
+            img.className = 'w-chart-img';
+            img.alt = 'BAC curve';
+            img.src = chartUrl;
+            chartWrap.appendChild(img);
+            inner.appendChild(chartWrap);
+        }
+
+        const footer = document.createElement('div');
+        footer.className = 'w-footer';
+
+        const drivePill = document.createElement('span');
+        drivePill.className = 'w-footer-pill';
+        drivePill.textContent = `${payload.vehicle_emoji || '🚗'} ${payload.time_to_drive || '✅'}`;
+        footer.appendChild(drivePill);
+
+        const monthPill = document.createElement('span');
+        monthPill.className = 'w-footer-pill';
+        monthPill.textContent = payload.monthly_label || `${payload.monthly_count || 0}`;
+        footer.appendChild(monthPill);
+
+        inner.appendChild(footer);
+        previewEl.appendChild(inner);
+    };
+
+    refreshWidgetPreview();
+
     const syncThemeButtonsUI = () => {
         const activePreset = Theme.getActivePreset();
         const activeColors = Theme.getActiveColors();
-        container.querySelectorAll('.theme-preset-btn').forEach(b => {
+        container.querySelectorAll('#theme-presets-grid .theme-preset-btn').forEach(b => {
             b.classList.toggle('is-active', b.dataset.preset === activePreset);
         });
         const customDiv = container.querySelector('#theme-custom-colors');
@@ -1438,7 +1748,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
         });
     };
 
-    container.querySelectorAll('.theme-preset-btn').forEach(btn => {
+    container.querySelectorAll('#theme-presets-grid .theme-preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const preset = btn.dataset.preset;
             if (preset === 'custom') {
@@ -1455,6 +1765,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                 }
             }
             syncThemeButtonsUI();
+            refreshWidgetPreview();
             showToast(i18n.t('toast_theme_applied') || 'Thème appliqué !', 'success');
         });
     });
@@ -1462,9 +1773,10 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
     container.querySelectorAll('.theme-color-input').forEach(input => {
         input.addEventListener('input', (e) => {
             Theme.setCustomColor(e.target.dataset.var, e.target.value);
-            container.querySelectorAll('.theme-preset-btn').forEach(b => {
+            container.querySelectorAll('#theme-presets-grid .theme-preset-btn').forEach(b => {
                 b.classList.toggle('is-active', b.dataset.preset === 'custom');
             });
+            refreshWidgetPreview();
         });
     });
 
@@ -1491,6 +1803,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                 const result = Theme.importTheme(code.trim());
                 if (result.success) {
                     syncThemeButtonsUI();
+                    refreshWidgetPreview();
                     showToast(result.message, 'success');
                 } else {
                     showToast(result.message, 'error');
@@ -1520,6 +1833,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
             if (glassQualRow) glassQualRow.style.display = 'none';
             const redToggle = container.querySelector('#toggle-reduced-motion');
             if (redToggle) redToggle.checked = false;
+            refreshWidgetPreview();
             showToast(i18n.t('toast_theme_reset') || 'Thème réinitialisé', 'info');
         });
     }
@@ -1552,6 +1866,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
     if (cardRadiusSelect) {
         cardRadiusSelect.addEventListener('change', (e) => {
             Theme.applyCardRadius(e.target.value);
+            refreshWidgetPreview();
             showToast('Arrondi des cartes mis à jour');
         });
     }
@@ -1562,6 +1877,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
             Theme.applyCardStyle(e.target.value);
             const glassQualRow = container.querySelector('#row-glass-quality');
             if (glassQualRow) glassQualRow.style.display = e.target.value === 'glass' ? 'flex' : 'none';
+            refreshWidgetPreview();
             showToast("Style d'interface mis à jour");
         });
     }
@@ -1783,8 +2099,106 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                 document.body.classList.toggle('theme-museum', enabled);
             }
             showToast(enabled ? i18n.t('toast_museum_on') : i18n.t('toast_museum_off'));
+            refreshWidgetPreview();
         };
     }
+
+    const toggleWidgetSync = container.querySelector('#toggle-widget-sync');
+    if (toggleWidgetSync) {
+        toggleWidgetSync.onchange = (e) => {
+            const syncTheme = e.target.checked;
+            saveWidgetSettings({ syncTheme });
+            const customPanel = container.querySelector('#widget-custom-theme-panel');
+            if (customPanel) customPanel.style.display = syncTheme ? 'none' : 'flex';
+            refreshWidgetPreview();
+            showToast(i18n.t('widget_toast_updated'));
+        };
+    }
+
+    container.querySelectorAll('.widget-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const preset = btn.dataset.widgetPreset;
+            container.querySelectorAll('.widget-preset-btn').forEach(b => {
+                b.classList.toggle('is-active', b.dataset.widgetPreset === preset);
+            });
+            const patch = { themePreset: preset };
+            if (preset === 'nothing') {
+                patch.cardStyle = 'nothing';
+                const widgetStyleSel = container.querySelector('#select-widget-card-style');
+                if (widgetStyleSel) widgetStyleSel.value = 'nothing';
+            }
+            saveWidgetSettings(patch);
+            refreshWidgetPreview();
+            showToast(i18n.t('widget_toast_updated'));
+        });
+    });
+
+    const selectWidgetCardStyle = container.querySelector('#select-widget-card-style');
+    if (selectWidgetCardStyle) {
+        selectWidgetCardStyle.onchange = (e) => {
+            saveWidgetSettings({ cardStyle: e.target.value });
+            refreshWidgetPreview();
+            showToast(i18n.t('widget_toast_updated'));
+        };
+    }
+
+    const selectWidgetCardRadius = container.querySelector('#select-widget-card-radius');
+    if (selectWidgetCardRadius) {
+        selectWidgetCardRadius.onchange = (e) => {
+            saveWidgetSettings({ cardRadius: e.target.value });
+            refreshWidgetPreview();
+            showToast(i18n.t('widget_toast_updated'));
+        };
+    }
+
+    const toggleWidgetTransparent = container.querySelector('#toggle-widget-transparent');
+    if (toggleWidgetTransparent) {
+        toggleWidgetTransparent.onchange = (e) => {
+            const transparent = e.target.checked;
+            saveWidgetSettings({ transparent });
+            const opacityRow = container.querySelector('#row-widget-opacity');
+            if (opacityRow) opacityRow.style.display = transparent ? 'flex' : 'none';
+            refreshWidgetPreview();
+            showToast(i18n.t('widget_toast_updated'));
+        };
+    }
+
+    const rangeWidgetOpacity = container.querySelector('#range-widget-opacity');
+    const widgetOpacityVal = container.querySelector('#widget-opacity-val');
+    if (rangeWidgetOpacity) {
+        const updateOpacityBadge = (val) => {
+            if (widgetOpacityVal) {
+                widgetOpacityVal.textContent = val === 0 ? i18n.t('widget_opacity_total') : `${val}%`;
+            }
+        };
+        rangeWidgetOpacity.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10) || 0;
+            updateOpacityBadge(val);
+            saveWidgetSettings({ bgOpacity: val });
+            refreshWidgetPreview();
+        });
+        rangeWidgetOpacity.addEventListener('change', (e) => {
+            const val = parseInt(e.target.value, 10) || 0;
+            updateOpacityBadge(val);
+            saveWidgetSettings({ bgOpacity: val });
+            refreshWidgetPreview();
+            showToast(i18n.t('widget_toast_updated'));
+        });
+    }
+
+    const previewStage = container.querySelector('#widget-preview-stage');
+    container.querySelectorAll('.widget-wall-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const wall = btn.dataset.wall || 'vivid';
+            container.querySelectorAll('.widget-wall-btn').forEach(b => {
+                b.classList.toggle('is-active', b.dataset.wall === wall);
+            });
+            if (previewStage) {
+                previewStage.classList.remove('wall-dark', 'wall-vivid', 'wall-light');
+                previewStage.classList.add(`wall-${wall}`);
+            }
+        });
+    });
 
     container.querySelector('#toggle-sound').onchange = (e) => {
         Storage.savePreference('soundEnabled', e.target.checked);
@@ -1928,15 +2342,17 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
             BAC.invalidateBACCache();
             const group = container.querySelector('#bac-settings-group');
             if (group) group.style.display = enabled ? 'block' : 'none';
+            updateWidgetData();
+            refreshWidgetPreview();
             showToast(enabled ? i18n.t('toast_bac_on') : i18n.t('toast_bac_off'));
         };
     }
 
     const inputWeight = container.querySelector('#input-bac-weight');
-    if (inputWeight) inputWeight.onchange = (e) => { let val = parseInt(e.target.value, 10); if (isNaN(val) || val < 30) val = 30; Storage.savePreference('bac_weight', val); BAC.invalidateBACCache(); };
+    if (inputWeight) inputWeight.onchange = (e) => { let val = parseInt(e.target.value, 10); if (isNaN(val) || val < 30) val = 30; Storage.savePreference('bac_weight', val); BAC.invalidateBACCache(); updateWidgetData(); refreshWidgetPreview(); };
 
     const selectGender = container.querySelector('#select-bac-gender');
-    if (selectGender) selectGender.onchange = (e) => { Storage.savePreference('bac_gender', e.target.value); BAC.invalidateBACCache(); };
+    if (selectGender) selectGender.onchange = (e) => { Storage.savePreference('bac_gender', e.target.value); BAC.invalidateBACCache(); updateWidgetData(); refreshWidgetPreview(); };
 
     const toggleBacHome = container.querySelector('#toggle-bac-home');
     if (toggleBacHome) toggleBacHome.onchange = (e) => { Storage.savePreference('bac_show_home', e.target.checked); };
@@ -1955,13 +2371,13 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
     if (toggleBacManual) toggleBacManual.onchange = (e) => { Storage.savePreference('bac_manual_only', e.target.checked); };
 
     const selectBacDuration = container.querySelector('#select-bac-duration');
-    if (selectBacDuration) selectBacDuration.onchange = (e) => { Storage.savePreference('bac_drink_duration', e.target.value); BAC.invalidateBACCache(); showToast(i18n.t('toast_bac_duration_updated')); };
+    if (selectBacDuration) selectBacDuration.onchange = (e) => { Storage.savePreference('bac_drink_duration', e.target.value); BAC.invalidateBACCache(); updateWidgetData(); refreshWidgetPreview(); showToast(i18n.t('toast_bac_duration_updated')); };
 
     const selectBacVehicle = container.querySelector('#select-bac-vehicle');
-    if (selectBacVehicle) selectBacVehicle.onchange = (e) => { Storage.savePreference('bac_vehicle', e.target.value); showToast(i18n.t('toast_bac_vehicle_updated')); };
+    if (selectBacVehicle) selectBacVehicle.onchange = (e) => { Storage.savePreference('bac_vehicle', e.target.value); updateWidgetData(); refreshWidgetPreview(); showToast(i18n.t('toast_bac_vehicle_updated')); };
 
     const selectBacCountry = container.querySelector('#select-bac-country');
-    if (selectBacCountry) selectBacCountry.onchange = (e) => { Storage.savePreference('bac_country', e.target.value); showToast(i18n.t('toast_bac_rule_updated')); };
+    if (selectBacCountry) selectBacCountry.onchange = (e) => { Storage.savePreference('bac_country', e.target.value); updateWidgetData(); refreshWidgetPreview(); showToast(i18n.t('toast_bac_rule_updated')); };
 
     const toggleHistory = container.querySelector('#toggle-show-history');
     if (toggleHistory) toggleHistory.onchange = (e) => { Storage.savePreference('bac_show_history', e.target.checked); showToast(i18n.t('toast_preference_saved')); };
@@ -1978,10 +2394,52 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
     if (selectLanguage) {
         selectLanguage.onchange = async (e) => {
             await i18n.setLanguage(e.target.value);
+            updateWidgetData();
             showToast(i18n.t('toast_lang_updated'));
             renderSettings(allBeers, userData, container, isDiscovery, discoveryCallback);
         };
     }
+
+    GlyphMatrix.isSupported().then((supported) => {
+        const glyphRow = container.querySelector('#glyph-matrix-settings-row');
+        if (!glyphRow) return;
+        glyphRow.dataset.glyphSupported = supported ? 'true' : 'false';
+        glyphRow.style.display = supported ? 'flex' : 'none';
+    }).catch(() => {});
+
+    const toggleGlyphMatrix = container.querySelector('#toggle-feat-glyph-matrix');
+    if (toggleGlyphMatrix) {
+        toggleGlyphMatrix.onchange = (e) => {
+            const enabled = e.target.checked;
+            GlyphMatrix.setEnabled(enabled);
+            const subpanel = container.querySelector('#glyph-matrix-subpanel');
+            if (subpanel) subpanel.style.display = enabled ? 'flex' : 'none';
+            showToast(enabled ? i18n.t('toast_glyph_on') : i18n.t('toast_glyph_off'));
+        };
+    }
+
+    const selectGlyphAfterDrink = container.querySelector('#select-glyph-after-drink');
+    if (selectGlyphAfterDrink) {
+        selectGlyphAfterDrink.onchange = (e) => {
+            GlyphMatrix.setAfterDrinkMode(e.target.value);
+            showToast(i18n.t('toast_preference_saved'));
+        };
+    }
+
+    [
+        ['#btn-glyph-test-pour', 'pour'],
+        ['#btn-glyph-test-bac', 'bac'],
+        ['#btn-glyph-test-monthly', 'monthly'],
+        ['#btn-glyph-test-dashboard', 'dashboard']
+    ].forEach(([selector, mode]) => {
+        const btn = container.querySelector(selector);
+        if (btn) {
+            btn.addEventListener('click', () => {
+                GlyphMatrix.test(mode).catch(() => {});
+                showToast(i18n.t('toast_glyph_test'));
+            });
+        }
+    });
 
     const patchnoteEl = container.querySelector('.patchnote-section[data-new="true"]');
     if (patchnoteEl) {
@@ -2103,6 +2561,10 @@ export function filterSettings(query) {
         let bacSubMatches = 0;
 
         rows.forEach(row => {
+            if (row.id === 'glyph-matrix-settings-row' && row.dataset.glyphSupported !== 'true') {
+                row.style.display = 'none';
+                return;
+            }
             const keywords = norm(row.dataset.keywords);
             const text = norm(row.textContent);
             const matched = keywords.includes(q) || text.includes(q) || headerText.includes(q);

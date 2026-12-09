@@ -339,6 +339,12 @@ function _isLightColor(hex) {
     return lum > 0.55;
 }
 
+function _notifyThemeChanged() {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('beerdex-theme-changed'));
+    }
+}
+
 /**
  * Apply a theme preset by name.
  */
@@ -352,6 +358,7 @@ export function applyPreset(presetName) {
     // Do not clear custom overrides when switching to a preset, so the user can go back to "Custom"
     Storage.savePreference('theme_preset', presetName);
     applyColors(preset.colors, preset.scheme);
+    _notifyThemeChanged();
 }
 
 /**
@@ -395,6 +402,7 @@ export function setCustomColor(varName, value) {
     if (varName === '--bg-dark') {
         document.documentElement.dataset.colorScheme = _isLightColor(value) ? 'light' : 'dark';
     }
+    _notifyThemeChanged();
 }
 
 /**
@@ -428,6 +436,7 @@ export function resetTheme() {
     Storage.savePreference('pref_reduced_motion', false);
     applyColors(THEME_PRESETS.default.colors, 'dark');
     applyAllCustomizations();
+    _notifyThemeChanged();
 }
 
 // ============================== //
@@ -455,6 +464,7 @@ export function applyCardRadius(radiusKey = Storage.getPreference('pref_card_rad
     if (document.body?.classList.contains('card-style-glass') && !document.body.classList.contains('perf-low-end')) {
         LiquidGlass.refreshLiquidGlass();
     }
+    _notifyThemeChanged();
 }
 
 export function applyGlassQuality(qualityKey = Storage.getPreference('pref_glass_quality', 'full')) {
@@ -493,6 +503,7 @@ export function applyCardStyle(styleKey = Storage.getPreference('pref_card_style
             destroyNavPill();
         }
     }
+    _notifyThemeChanged();
 }
 
 export function applyReducedMotion(enabled = Storage.getPreference('pref_reduced_motion', false)) {
@@ -614,6 +625,7 @@ export function importTheme(code) {
         if (data.cardStyle && CARD_STYLES.includes(data.cardStyle)) applyCardStyle(data.cardStyle);
         if (data.gridDensity && GRID_DENSITIES[data.gridDensity]) applyGridDensity(data.gridDensity);
 
+        _notifyThemeChanged();
         return { success: true, message: 'Thème importé avec succès !' };
     } catch (e) {
         console.error('[Theme] Import error:', e);

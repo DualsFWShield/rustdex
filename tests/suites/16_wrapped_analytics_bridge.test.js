@@ -23,6 +23,9 @@ import { Sandbox } from '../core/sandbox.js';
 import * as CrashLogger from '../../js/crashLogger.js';
 import { Feedback } from '../../js/feedback.js';
 import * as Storage from '../../js/storage.js';
+import * as Theme from '../../js/theme.js';
+import * as WidgetBridge from '../../js/widget-bridge.js';
+import * as BAC from '../../js/bac.js';
 
 describe('📊 Télémétrie & Wrapped — Diagnostics, Logs, Analytics & Passerelles', () => {
 
@@ -165,6 +168,237 @@ describe('📊 Télémétrie & Wrapped — Diagnostics, Logs, Analytics & Passer
         }
 
         expect(monthlyCount).toBe(2);
+    });
+
+    // ── 8. Widget Bridge v2 : Préférences & Validation ──
+    it('WidgetBridge.getWidgetSettings & saveWidgetSettings — gère les valeurs par défaut, la persistance et le bornage 0..75', () => {
+        Storage.savePreference('museumThemeEnabled', false);
+        Theme.resetTheme();
+        const defaults = WidgetBridge.saveWidgetSettings(WidgetBridge.WIDGET_DEFAULTS);
+        expect(defaults).toEqual(WidgetBridge.WIDGET_DEFAULTS);
+
+        const updated = WidgetBridge.saveWidgetSettings({
+            syncTheme: false,
+            themePreset: 'cyberpunk',
+            cardStyle: 'neon',
+            cardRadius: 'round',
+            transparent: true,
+            bgOpacity: 120
+        });
+        expect(updated.syncTheme).toBe(false);
+        expect(updated.themePreset).toBe('cyberpunk');
+        expect(updated.cardStyle).toBe('neon');
+        expect(updated.cardRadius).toBe('round');
+        expect(updated.transparent).toBe(true);
+        expect(updated.bgOpacity).toBe(75);
+
+        const clampedLow = WidgetBridge.saveWidgetSettings({ bgOpacity: -20 });
+        expect(clampedLow.bgOpacity).toBe(0);
+
+        const invalidFallback = WidgetBridge.saveWidgetSettings({
+            themePreset: 'non_existent_preset',
+            cardStyle: 'invalid_style',
+            cardRadius: 'invalid_radius'
+        });
+        expect(invalidFallback.themePreset).toBe('default');
+        expect(invalidFallback.cardStyle).toBe('default');
+        expect(invalidFallback.cardRadius).toBe('default');
+        expect(WidgetBridge.getWidgetSettings()).toEqual(invalidFallback);
+    });
+
+    // ── 9. Widget Bridge v2 : Résolution de style (Sync ON) ──
+    it('WidgetBridge.resolveWidgetStyle (sync ON) — hérite preset, custom, museum, light, glass et nothing', () => {
+        Storage.savePreference('museumThemeEnabled', false);
+        Theme.resetTheme();
+        WidgetBridge.saveWidgetSettings(WidgetBridge.WIDGET_DEFAULTS);
+
+        // Preset + Glass + Round
+        Theme.applyPreset('cyberpunk');
+        Theme.applyCardStyle('glass');
+        Theme.applyCardRadius('round');
+        const glassStyle = WidgetBridge.resolveWidgetStyle();
+        expect(glassStyle.sync_with_app).toBe(true);
+        expect(glassStyle.theme_preset).toBe('cyberpunk');
+        expect(glassStyle.card_style).toBe('glass');
+        expect(glassStyle.card_radius).toBe('round');
+        expect(glassStyle.color_scheme).toBe('dark');
+        expect(glassStyle.colors.accent_gold).toBe(Theme.THEME_PRESETS.cyberpunk.colors['--accent-gold']);
+        expect(glassStyle.bg_opacity).toBe(100);
+
+        // Custom color
+        Theme.setCustomColor('--accent-gold', '#123456');
+        const customStyle = WidgetBridge.resolveWidgetStyle();
+        expect(customStyle.theme_preset).toBe('custom');
+        expect(customStyle.colors.accent_gold).toBe('#123456');
+
+        // Museum override
+        Storage.savePreference('museumThemeEnabled', true);
+        const museumStyle = WidgetBridge.resolveWidgetStyle();
+        expect(museumStyle.museum).toBe(true);
+        expect(museumStyle.theme_preset).toBe('museum');
+        expect(museumStyle.colors.bg_dark).toBe(WidgetBridge.WIDGET_MUSEUM_COLORS['--bg-dark']);
+        expect(museumStyle.colors.accent_gold).toBe(WidgetBridge.WIDGET_MUSEUM_COLORS['--accent-gold']);
+        Storage.savePreference('museumThemeEnabled', false);
+
+        // Light + Nothing OS monochrome override
+        Theme.applyPreset('light');
+        Theme.applyCardStyle('nothing');
+        const nothingLight = WidgetBridge.resolveWidgetStyle();
+        expect(nothingLight.color_scheme).toBe('light');
+        expect(nothingLight.card_style).toBe('nothing');
+        expect(nothingLight.colors.bg_dark).toBe('#FFFFFF');
+        expect(nothingLight.colors.text_primary).toBe('#000000');
+        expect(nothingLight.colors.accent_gold).toBe('#FF3030');
+
+        // Dark + Nothing OS monochrome override
+        Theme.applyPreset('default');
+        const nothingDark = WidgetBridge.resolveWidgetStyle();
+        expect(nothingDark.color_scheme).toBe('dark');
+        expect(nothingDark.colors.bg_dark).toBe('#000000');
+        expect(nothingDark.colors.text_primary).toBe('#FFFFFF');
+        expect(nothingDark.colors.accent_gold).toBe('#FF3030');
+    });
+
+    // ── 10. Widget Bridge v2 : Résolution de style (Sync OFF & Transparence) ──
+    it('WidgetBridge.resolveWidgetStyle (sync OFF) — surcharge preset/style/radius et applique transparence', () => {
+        Storage.savePreference('museumThemeEnabled', false);
+        Theme.resetTheme();
+        Theme.applyPreset('default');
+
+        WidgetBridge.saveWidgetSettings({
+            syncTheme: false,
+            themePreset: 'ocean',
+            cardStyle: 'flat',
+            cardRadius: 'sharp',
+            transparent: true,
+            bgOpacity: 45
+        });
+
+        const resolved = WidgetBridge.resolveWidgetStyle();
+        expect(resolved.sync_with_app).toBe(false);
+        expect(resolved.theme_preset).toBe('ocean');
+        expect(resolved.card_style).toBe('flat');
+        expect(resolved.card_radius).toBe('sharp');
+        expect(resolved.transparent).toBe(true);
+        expect(resolved.bg_opacity).toBe(45);
+        expect(resolved.colors.accent_gold).toBe(Theme.THEME_PRESETS.ocean.colors['--accent-gold']);
+
+        // Opaque forces bg_opacity to 100
+        const opaque = WidgetBridge.resolveWidgetStyle({ transparent: false, bgOpacity: 30 });
+        expect(opaque.transparent).toBe(false);
+        expect(opaque.bg_opacity).toBe(100);
+    });
+
+    // ── 11. Widget Bridge v2 : Payload Schema v2 ──
+    it('WidgetBridge.buildWidgetPayload — génère le schéma v2 complet tout en préservant les clés v1', () => {
+        Storage.savePreference('museumThemeEnabled', false);
+        Storage.savePreference('bac_enabled', true);
+        Storage.savePreference('bac_vehicle', 'moto');
+        Theme.resetTheme();
+        WidgetBridge.saveWidgetSettings({
+            syncTheme: false,
+            themePreset: 'default',
+            cardStyle: 'nothing',
+            cardRadius: 'default',
+            transparent: false,
+            bgOpacity: 0
+        });
+
+        const fixedDate = new Date(2026, 3, 15, 9, 5, 0);
+        const payload = WidgetBridge.buildWidgetPayload({ now: fixedDate });
+
+        // v2 fields
+        expect(payload.schema_version).toBe(2);
+        expect(payload.bac_unit).toBe('g/L');
+        expect(payload.bac_enabled).toBe(true);
+        expect(typeof payload.monthly_label).toBe('string');
+        expect(payload.monthly_short).toBe(`${payload.monthly_count}/m`);
+        expect(payload.header_label).toBe('BEERDEX // BAC');
+        expect(payload.last_update_time).toBe('09:05');
+        expect(payload.style.card_style).toBe('nothing');
+
+        // v1 preserved keys
+        expect(typeof payload.bac_value).toBe('string');
+        expect(typeof payload.bac_color).toBe('string');
+        expect(typeof payload.bac_title).toBe('string');
+        expect(typeof payload.bac_message).toBe('string');
+        expect(typeof payload.time_to_drive).toBe('string');
+        expect(typeof payload.time_to_zero).toBe('string');
+        expect(typeof payload.monthly_count).toBe('string');
+        expect(payload.vehicle_emoji).toBe('🏍️');
+        expect(payload.last_update).toBe(fixedDate.toISOString());
+
+        // Standard header_label when not nothing
+        const stdPayload = WidgetBridge.buildWidgetPayload({
+            now: fixedDate,
+            styleSettings: { cardStyle: 'default' }
+        });
+        expect(stdPayload.header_label).toBe('BEERDEX');
+    });
+
+    // ── 12. Widget Bridge v2.1 : Live Curve & Labels ──
+    it('WidgetBridge.buildWidgetPayload — inclut live (curve, seuils, 8 labels) quand BAC actif et null quand désactivé', () => {
+        Storage.savePreference('bac_enabled', true);
+        Storage.savePreference('bac_vehicle', 'voiture');
+        Storage.savePreference('bac_country', 'BE');
+        Storage.savePreference('bac_history', []);
+        BAC.invalidateBACCache();
+        BAC.addDrinkToBAC(500, 8.0);
+
+        const enabledPayload = WidgetBridge.buildWidgetPayload();
+        expect(enabledPayload.live !== null).toBe(true);
+        expect(Array.isArray(enabledPayload.live.curve)).toBe(true);
+        expect(enabledPayload.live.curve.length > 0).toBe(true);
+        expect(enabledPayload.live.curve.length <= 200).toBe(true);
+        expect(enabledPayload.live.curve[0].length).toBe(2);
+        expect(enabledPayload.live.sanction_threshold).toBe(0.5);
+        expect(enabledPayload.live.withdraw_threshold).toBe(0.8);
+        expect(enabledPayload.live.elimination_rate).toBe(0.15);
+        expect(enabledPayload.live.is_driver).toBe(true);
+
+        const tiers = ['zero', 'ok', 'caution', 'warning', 'danger', 'severe', 'emergency', 'lethal'];
+        for (const tier of tiers) {
+            const entry = enabledPayload.live.labels[tier];
+            expect(typeof entry).toBe('object');
+            expect(typeof entry.title).toBe('string');
+            expect(typeof entry.color).toBe('string');
+            expect(typeof entry.msg).toBe('string');
+        }
+
+        Storage.savePreference('bac_enabled', false);
+        const disabledPayload = WidgetBridge.buildWidgetPayload();
+        expect(disabledPayload.bac_enabled).toBe(false);
+        expect(disabledPayload.live).toBe(null);
+
+        Storage.savePreference('bac_history', []);
+        Storage.savePreference('bac_enabled', true);
+        BAC.invalidateBACCache();
+    });
+
+    // ── 13. BAC Event Dispatching ──
+    it('BAC — addDrinkToBAC, removeDrinkFromBAC et logManualBAC émettent beerdex-bac-changed', () => {
+        Storage.savePreference('bac_enabled', true);
+        Storage.savePreference('bac_history', []);
+        BAC.invalidateBACCache();
+
+        let eventCount = 0;
+        const handler = () => { eventCount++; };
+        window.addEventListener('beerdex-bac-changed', handler);
+
+        try {
+            BAC.addDrinkToBAC(330, 5.5);
+            expect(eventCount).toBe(1);
+
+            BAC.removeDrinkFromBAC(330, 5.5);
+            expect(eventCount).toBe(2);
+
+            BAC.logManualBAC(0.45);
+            expect(eventCount).toBe(3);
+        } finally {
+            window.removeEventListener('beerdex-bac-changed', handler);
+            Storage.savePreference('bac_history', []);
+            BAC.invalidateBACCache();
+        }
     });
 
 });

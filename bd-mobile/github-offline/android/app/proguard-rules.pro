@@ -20,3 +20,8 @@
 
 # Line numbers for crash reporting
 -keepattributes SourceFile,LineNumberTable
+
+
+# Keep Nothing Glyph Matrix SDK (accessed reflectively by GlyphMatrixPlugin)
+-keep class com.nothing.ketchum.** { *; }
+-dontwarn com.nothing.ketchum.**

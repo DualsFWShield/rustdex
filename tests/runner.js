@@ -31,7 +31,8 @@ const SUITE_MODULES = [
     { id: 'eventswheel',label: '🎡 Saveurs & Événements', path: './suites/15_events_wheel.test.js' },
     { id: 'telemetry',  label: '📊 Télémétrie & Wrapped', path: './suites/16_wrapped_analytics_bridge.test.js' },
     { id: 'p2p',        label: '📡 P2P & Sync OTA',  path: './suites/17_p2p_sync.test.js' },
-    { id: 'thanos',     label: '⚡ Thanos Engine',   path: './suites/18_thanos.test.js' }
+    { id: 'thanos',     label: '⚡ Thanos Engine',   path: './suites/18_thanos.test.js' },
+    { id: 'glyph',      label: '💡 Glyph Matrix',    path: './suites/19_glyph_matrix.test.js' }
 ];
 
 // ============================================================ //

@@ -7457,5 +7457,405 @@ body.reduced-motion *::after {
     animation: ferrisCrossRight 4.8s linear both;
 }
 
+/* ==========================================================================
+   Android Home Screen Widget Settings & Isolated Live Preview
+   ========================================================================== */
+
+.widget-settings-block {
+    gap: 14px;
+}
+
+.widget-custom-theme-panel {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--surface-subtle, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+}
+
+.widget-style-split {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+.widget-opacity-row {
+    flex-wrap: wrap;
+}
+
+.widget-opacity-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 180px;
+    justify-content: flex-end;
+}
+
+.widget-opacity-slider {
+    width: 100%;
+    max-width: 170px;
+    accent-color: var(--accent-gold, #ffc000);
+    cursor: pointer;
+}
+
+.widget-opacity-badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--surface-elevated, rgba(255, 255, 255, 0.08));
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+/* Preview Stage & Wallpaper Backdrops */
+.widget-preview-stage {
+    width: 100%;
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+    transition: background 0.25s ease;
+    overflow: hidden;
+}
+
+.widget-preview-stage.wall-dark {
+    background:
+        radial-gradient(circle at 20% 20%, rgba(76, 175, 80, 0.18), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(255, 192, 0, 0.14), transparent 55%),
+        linear-gradient(145deg, #0b0d12 0%, #151922 100%);
+}
+
+.widget-preview-stage.wall-vivid {
+    background:
+        radial-gradient(circle at 15% 20%, rgba(255, 94, 98, 0.55), transparent 50%),
+        radial-gradient(circle at 85% 25%, rgba(0, 210, 255, 0.5), transparent 50%),
+        radial-gradient(circle at 50% 85%, rgba(255, 192, 0, 0.45), transparent 55%),
+        linear-gradient(135deg, #2b1055 0%, #4b1d7a 50%, #1b3b6f 100%);
+}
+
+.widget-preview-stage.wall-light {
+    background:
+        radial-gradient(circle at 20% 20%, rgba(255, 192, 0, 0.22), transparent 50%),
+        radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.22), transparent 55%),
+        linear-gradient(145deg, #f3f4f6 0%, #dde4ee 100%);
+}
+
+.widget-preview-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.widget-preview-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.85);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.widget-preview-stage.wall-light .widget-preview-label {
+    color: #1f2937;
+    text-shadow: none;
+}
+
+.widget-wall-switcher {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+}
+
+.widget-preview-stage.wall-light .widget-wall-switcher {
+    background: rgba(15, 23, 42, 0.1);
+}
+
+.widget-wall-btn {
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.widget-preview-stage.wall-light .widget-wall-btn {
+    color: #334155;
+}
+
+.widget-wall-btn.is-active {
+    background: rgba(255, 255, 255, 0.92);
+    color: #111827;
+}
+
+/* Isolated Preview Widget Card */
+#settings-container .beerdex-widget-preview {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    max-width: 360px;
+    margin: 2px auto 4px;
+    background: var(--w-card-bg-rgba, rgba(22, 22, 28, 1));
+    color: var(--w-text-primary, #ffffff);
+    border: 1px solid var(--w-border-color, rgba(255, 255, 255, 0.14));
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    line-height: 1.25;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+#settings-container .beerdex-widget-preview * {
+    box-sizing: border-box;
+}
+
+#settings-container .beerdex-widget-preview.w-radius-sharp {
+    border-radius: 4px;
+}
+
+#settings-container .beerdex-widget-preview.w-radius-default {
+    border-radius: 18px;
+}
+
+#settings-container .beerdex-widget-preview.w-radius-round {
+    border-radius: 28px;
+}
+
+#settings-container .beerdex-widget-preview .w-accent-bar {
+    width: 5px;
+    flex-shrink: 0;
+    background: var(--w-bac-color, #4caf50);
+}
+
+#settings-container .beerdex-widget-preview .w-inner {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#settings-container .beerdex-widget-preview .w-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#settings-container .beerdex-widget-preview .w-header-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+#settings-container .beerdex-widget-preview .w-header-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--w-accent-gold, #ffc000);
+    flex-shrink: 0;
+}
+
+#settings-container .beerdex-widget-preview .w-header-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--w-text-secondary, #a0a0a0);
+    white-space: nowrap;
+}
+
+#settings-container .beerdex-widget-preview .w-status-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--w-border-color, rgba(255, 255, 255, 0.14));
+    color: var(--w-text-primary, #ffffff);
+    white-space: nowrap;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#settings-container .beerdex-widget-preview.w-scheme-light .w-status-pill {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+#settings-container .beerdex-widget-preview .w-hero-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#settings-container .beerdex-widget-preview .w-bac-group {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+#settings-container .beerdex-widget-preview .w-bac-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--w-text-primary, #ffffff);
+}
+
+#settings-container .beerdex-widget-preview .w-bac-unit {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--w-text-secondary, #a0a0a0);
+}
+
+#settings-container .beerdex-widget-preview .w-timestamp {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--w-text-secondary, #a0a0a0);
+}
+
+#settings-container .beerdex-widget-preview .w-status-msg {
+    font-size: 0.76rem;
+    color: var(--w-text-secondary, #a0a0a0);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#settings-container .beerdex-widget-preview .w-chart-wrap {
+    width: 100%;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#settings-container .beerdex-widget-preview .w-chart-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+#settings-container .beerdex-widget-preview .w-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+#settings-container .beerdex-widget-preview .w-footer-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--w-border-color, rgba(255, 255, 255, 0.12));
+    color: var(--w-text-primary, #ffffff);
+    white-space: nowrap;
+}
+
+#settings-container .beerdex-widget-preview.w-scheme-light .w-footer-pill {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+/* Style Modifiers */
+#settings-container .beerdex-widget-preview.w-style-glass {
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+#settings-container .beerdex-widget-preview.w-style-glass.w-scheme-light {
+    border-color: rgba(255, 255, 255, 0.65);
+}
+
+#settings-container .beerdex-widget-preview.w-style-nothing {
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    box-shadow: none;
+    border: 1px solid var(--w-border-color, #2e2e2e);
+}
+
+#settings-container .beerdex-widget-preview.w-style-nothing .w-header {
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--w-border-color, #2e2e2e);
+    background-image: radial-gradient(var(--w-border-color, #2e2e2e) 1px, transparent 1px);
+    background-size: 6px 6px;
+}
+
+#settings-container .beerdex-widget-preview.w-style-nothing .w-header-dot {
+    background: #ff3030;
+}
+
+#settings-container .beerdex-widget-preview.w-style-nothing .w-status-pill,
+#settings-container .beerdex-widget-preview.w-style-nothing .w-footer-pill {
+    border-radius: 4px;
+}
+
+#settings-container .beerdex-widget-preview.w-style-flat {
+    box-shadow: none;
+}
+
+#settings-container .beerdex-widget-preview.w-style-neon {
+    border: 1.5px solid var(--w-accent-gold, #ffc000);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--w-accent-gold, #ffc000) 35%, transparent),
+                inset 0 0 12px color-mix(in srgb, var(--w-bac-color, #4caf50) 15%, transparent);
+}
+
+#settings-container .beerdex-widget-preview.w-style-museum {
+    border: 2px solid #c9a84c;
+    outline: 1.5px solid rgba(201, 168, 76, 0.55);
+    outline-offset: -6px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* Transparent Mode Adaptive Scrims */
+#settings-container .beerdex-widget-preview.w-transparent {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+#settings-container .beerdex-widget-preview.w-transparent.w-scheme-dark .w-bac-value,
+#settings-container .beerdex-widget-preview.w-transparent.w-scheme-dark .w-header-title,
+#settings-container .beerdex-widget-preview.w-transparent.w-scheme-dark .w-status-msg,
+#settings-container .beerdex-widget-preview.w-transparent.w-scheme-dark .w-timestamp {
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+#settings-container .beerdex-widget-preview.w-transparent.w-scheme-dark .w-status-pill,
+#settings-container .beerdex-widget-preview.w-transparent.w-scheme-dark .w-footer-pill {
+    background: rgba(0, 0, 0, 0.42);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+#settings-container .beerdex-widget-preview.w-transparent.w-scheme-light .w-status-pill,
+#settings-container .beerdex-widget-preview.w-transparent.w-scheme-light .w-footer-pill {
+    background: rgba(255, 255, 255, 0.65);
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
+
 
 

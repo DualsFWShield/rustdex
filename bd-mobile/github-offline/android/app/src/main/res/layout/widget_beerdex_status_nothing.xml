@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background">
+
+    <ImageView
+        android:id="@+id/widget_bg_layer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+
+        <!-- Header Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
+
+            <ImageView
+                android:id="@+id/widget_brand_dot"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginEnd="6dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/widget_header"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="BEERDEX // BAC"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:fontFamily="monospace"
+                android:textAllCaps="true"
+                android:letterSpacing="0.18"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <RelativeLayout
+                android:id="@+id/widget_status_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp">
+
+                <ImageView
+                    android:id="@+id/widget_status_pill_bg"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_alignTop="@id/widget_bac_title"
+                    android:layout_alignBottom="@id/widget_bac_title"
+                    android:layout_alignStart="@id/widget_bac_title"
+                    android:layout_alignEnd="@id/widget_bac_title"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_pill_bg"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/widget_bac_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:text=""
+                    android:textColor="#FFFFFF"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:fontFamily="monospace"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.10"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </RelativeLayout>
+        </LinearLayout>
+
+        <!-- BAC Value Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="bottom"
+            android:layout_marginBottom="4dp">
+
+            <TextView
+                android:id="@+id/widget_bac_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0.00"
+                android:textColor="#FFFFFF"
+                android:textSize="30sp"
+                android:textStyle="bold"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.04"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/widget_bac_unit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="G/L"
+                android:textColor="#999999"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:fontFamily="monospace"
+                android:textAllCaps="true"
+                android:letterSpacing="0.06"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="3dp" />
+
+            <TextView
+                android:id="@+id/widget_updated_time"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:paddingEnd="2dp"
+                android:clickable="true"
+                android:text=""
+                android:textColor="#999999"
+                android:textSize="10sp"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.06"
+                android:layout_marginStart="8dp"
+                android:layout_marginBottom="4dp"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!-- BAC Message -->
+        <TextView
+            android:id="@+id/widget_bac_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:layout_marginBottom="6dp" />
+
+        <!-- Chart Graphic -->
+        <ImageView
+            android:id="@+id/widget_chart"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:scaleType="fitCenter"
+            android:adjustViewBounds="true"
+            android:minHeight="36dp"
+            android:layout_marginBottom="6dp"
+            android:contentDescription="@null" />
+
+        <!-- Footer Chips Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <RelativeLayout
+                android:id="@+id/widget_drive_chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp">
+
+                <ImageView
+                    android:id="@+id/widget_drive_pill_bg"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_alignTop="@id/widget_time_drive"
+                    android:layout_alignBottom="@id/widget_time_drive"
+                    android:layout_alignStart="@id/widget_time_drive"
+                    android:layout_alignEnd="@id/widget_time_drive"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_pill_bg"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/widget_time_drive"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:text="🚗 ✅"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:fontFamily="monospace"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.06"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/widget_zero_chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/widget_zero_pill_bg"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_alignTop="@id/widget_time_zero"
+                    android:layout_alignBottom="@id/widget_time_zero"
+                    android:layout_alignStart="@id/widget_time_zero"
+                    android:layout_alignEnd="@id/widget_time_zero"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_pill_bg"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/widget_time_zero"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:text=""
+                    android:textColor="#999999"
+                    android:textSize="11sp"
+                    android:fontFamily="monospace"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.06"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </RelativeLayout>
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <RelativeLayout
+                android:id="@+id/widget_monthly_chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:id="@+id/widget_monthly_pill_bg"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_alignTop="@id/widget_monthly"
+                    android:layout_alignBottom="@id/widget_monthly"
+                    android:layout_alignStart="@id/widget_monthly"
+                    android:layout_alignEnd="@id/widget_monthly"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_pill_bg"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/widget_monthly"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:text="0 CE MOIS"
+                    android:textColor="#999999"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:fontFamily="monospace"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.06"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </RelativeLayout>
+        </LinearLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

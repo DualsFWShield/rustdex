@@ -487,6 +487,7 @@ export function checkAchievements(allBeers) {
                 // Use new FX
                 import('./fx.js').then(m => m.FX.achievementUnlock(i18n.t(ach.titleKey, ach.titleData), ach.icon, ach.rarity));
             });
+            import('./glyph-matrix.js').then(m => m.playAchievement()).catch(() => {});
             // Feedback handled inside FX
         }
     }

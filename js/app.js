@@ -13,6 +13,7 @@ import * as Wrapped from './wrapped.js';
 import { EventSystem } from './event-system.js';
 import { i18n } from './i18n.js';
 import { updateWidgetData } from './widget-bridge.js';
+import * as GlyphMatrix from './glyph-matrix.js';
 import * as CrashLogger from './crashLogger.js';
 import * as Deduplicator from './deduplicator.js';
 import * as Theme from './theme.js';
@@ -374,9 +375,38 @@ async function init() {
 
         // --- NATIVE WIDGET INITIAL SYNC ---
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') updateWidgetData();
+            if (document.visibilityState === 'visible' || document.visibilityState === 'hidden') {
+                updateWidgetData();
+        GlyphMatrix.init().catch(() => {});
+            }
         });
+        window.addEventListener('pagehide', () => updateWidgetData());
+        let widgetThemeSyncTimer = null;
+        window.addEventListener('beerdex-theme-changed', () => {
+            if (widgetThemeSyncTimer) clearTimeout(widgetThemeSyncTimer);
+            widgetThemeSyncTimer = setTimeout(() => {
+                widgetThemeSyncTimer = null;
+                updateWidgetData();
+        GlyphMatrix.init().catch(() => {});
+            }, 250);
+        });
+        let widgetBacSyncTimer = null;
+        window.addEventListener('beerdex-bac-changed', () => {
+            if (widgetBacSyncTimer) clearTimeout(widgetBacSyncTimer);
+            widgetBacSyncTimer = setTimeout(() => {
+                widgetBacSyncTimer = null;
+                updateWidgetData();
+        GlyphMatrix.init().catch(() => {});
+            }, 150);
+        });
+        setInterval(() => {
+            if (document.visibilityState === 'visible' && Storage.getPreference('bac_enabled', true) && BAC.getCurrentBAC() > 0) {
+                updateWidgetData();
+        GlyphMatrix.init().catch(() => {});
+            }
+        }, 60000);
         updateWidgetData();
+        GlyphMatrix.init().catch(() => {});
 
         // --- API AUTO-ACTION CHECK ---
         API.start(() => state.beers);
@@ -469,6 +499,7 @@ export function applyTheme() {
     } else if (curtainOverlay) {
         curtainOverlay.style.display = 'none';
     }
+    updateWidgetData();
 }
 
 // Attach to window for global access from UI components if needed
@@ -497,6 +528,7 @@ function loadMoreBeers(container, isAppend = false, isDiscoveryMode = false, sho
         // Handle "Create" click from empty state
         UI.renderAddBeerForm((newBeer) => {
             Storage.saveCustomBeer(newBeer);
+            GlyphMatrix.playBeerPour({ isFirstTime: true }).catch(() => {});
             const enriched = Data.enrichBeerMetadata(newBeer);
             state.beers.unshift(enriched);
             rebuildBeerMap();
@@ -762,6 +794,7 @@ function setupEventListeners() {
     document.getElementById('btn-add-header')?.addEventListener('click', () => {
         UI.renderAddBeerForm((newBeer) => {
             Storage.saveCustomBeer(newBeer);
+            GlyphMatrix.playBeerPour({ isFirstTime: true }).catch(() => {});
             const enriched = Data.enrichBeerMetadata(newBeer);
             state.beers.unshift(enriched); // Add to top
             rebuildBeerMap();
@@ -808,6 +841,9 @@ function setupEventListeners() {
                 const oldRating = Storage.getBeerRating(beer.id);
                 UI.renderBeerDetail(beer, (ratingData) => {
                     Storage.saveBeerRating(beer.id, ratingData);
+                    if (ratingData?.score != null && ratingData.score !== '') {
+                        GlyphMatrix.playRating(Number(ratingData.score)).catch(() => {});
+                    }
                     Achievements.checkAchievements(state.beers);
 
                     const oldCount = oldRating ? (parseInt(oldRating.count) || 0) : 0;
@@ -819,6 +855,7 @@ function setupEventListeners() {
 
                     UI.showToast(i18n.t('toast_rating_saved'));
                     updateWidgetData();
+        GlyphMatrix.init().catch(() => {});
                 });
             }
         }
@@ -1544,6 +1581,7 @@ function renderCurrentView() {
 
             // Sync data to native home screen widget
             updateWidgetData();
+        GlyphMatrix.init().catch(() => {});
         }
 
         if (isDiscovery) {
@@ -1579,6 +1617,7 @@ function renderCurrentView() {
     } else if (state.view === 'stats') {
         const isDiscovery = Storage.getPreference('discoveryMode', false);
         UI.renderStats(state.beers, Storage.getAllUserData(), mainContent, isDiscovery);
+        GlyphMatrix.playLiveDashboard().catch(() => {});
     } else if (state.view === 'beerpedia') {
         // --- IMMERSIVE MODE ---
         // Hide header for fullscreen experience

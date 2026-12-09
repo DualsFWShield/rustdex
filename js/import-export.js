@@ -7,6 +7,7 @@ import * as Storage from './storage.js';
 import { openModal, closeModal, showToast } from './ui.js';
 import { OTASyncManager } from './ota-sync.js';
 import { loadQrScanner } from './vendor-loader.js';
+import * as GlyphMatrix from './glyph-matrix.js';
 
 // --- Auto Backup Prompt ---
 
@@ -577,12 +578,15 @@ export function renderOtaSyncModal(initialExportOptions = null, defaultTab = 'ho
         } else if (event.type === 'sync_sent') {
             isSyncing = false;
             syncResultSummary = { success: true, count: event.count || (data && data.count) || 1, mode: 'unilateral' };
+            GlyphMatrix.playCheckmark().catch(() => {});
             renderContent();
         } else if (event.type === 'peer_sync_completed') {
             showToast(i18n.t('ota_peer_sync_completed'), "success");
+            GlyphMatrix.playCheckmark().catch(() => {});
         } else if (event.type === 'bilateral_master_completed') {
             isSyncing = false;
             syncResultSummary = { success: true, contributors: event.contributors || (data && data.contributors) || 1, mode: 'bilateral' };
+            GlyphMatrix.playCheckmark().catch(() => {});
             renderContent();
         } else if (event.type === 'sync_error') {
             isSyncing = false;
@@ -629,6 +633,7 @@ export function renderOtaSyncModal(initialExportOptions = null, defaultTab = 'ho
                 clearSyncWatchdog();
                 isSyncing = false;
                 syncResultSummary = summary;
+                GlyphMatrix.playCheckmark().catch(() => {});
                 renderContent();
             }, 300);
         } else if (event.type === 'bilateral_request_received') {
@@ -658,6 +663,7 @@ export function renderOtaSyncModal(initialExportOptions = null, defaultTab = 'ho
                 clearSyncWatchdog();
                 isSyncing = false;
                 syncResultSummary = summary;
+                GlyphMatrix.playCheckmark().catch(() => {});
                 renderContent();
             }, 300);
         } else if (event.type === 'host_disconnected') {

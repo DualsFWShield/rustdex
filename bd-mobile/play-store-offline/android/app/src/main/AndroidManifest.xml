@@ -41,11 +41,20 @@
             android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="be.beerdex.widget.ACTION_TICK" />
+                <action android:name="be.beerdex.widget.ACTION_REFRESH" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/beerdex_widget_info" />
         </receiver>
+
+        <meta-data
+            android:name="NothingKey"
+            android:value="test" />
     </application>
 
     <!-- Permissions -->
@@ -54,4 +63,5 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
 </manifest>

@@ -55,6 +55,12 @@ export function invalidateBACCache() {
     _simCacheResult = null;
 }
 
+function _notifyBACChanged() {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('beerdex-bac-changed'));
+    }
+}
+
 export function getCurrentRules() {
     const defaultCountry = 'BE';
     const country = Storage.getPreference('bac_country', defaultCountry);
@@ -115,6 +121,7 @@ export function addDrinkToBAC(volumeMl, abv, customDate = null) {
 
     Storage.savePreference('bac_history', filteredHistory);
     invalidateBACCache();
+    _notifyBACChanged();
     return filteredHistory;
 }
 
@@ -145,6 +152,7 @@ export function removeDrinkFromBAC(volumeMl, abv) {
         history.splice(foundIndex, 1);
         Storage.savePreference('bac_history', history);
         invalidateBACCache();
+        _notifyBACChanged();
     }
     return history;
 }
@@ -595,6 +603,7 @@ export function logManualBAC(bacValue) {
     // Reset history to this single reference point for manual override
     Storage.savePreference('bac_history', [drink]);
     invalidateBACCache();
+    _notifyBACChanged();
 }
 
 /**

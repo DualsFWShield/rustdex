@@ -1,4 +1,4 @@
-const CACHE_NAME = 'Beerdex-v5.5.2'; // v5.5.1: Theme isolation, glass rarity frames, Nothing OS cards & modal polish
+const CACHE_NAME = 'Beerdex-v5.7.0'; // v5.7.0: Nothing Phone (3) Glyph Matrix 25x25 support
 // App shell only. Multi-megabyte media (foam.png ~85 MB, logo-bnr.png ~16 MB,
 // easter-egg mp3/mp4) is intentionally NOT precached: downloading it on install
 // delayed first-run/offline availability dramatically. It is cached lazily by
@@ -27,6 +27,7 @@ const ASSETS = [
     './js/event-system.js',
     './js/feedback.js',
     './js/fx.js',
+    './js/glyph-matrix.js',
     './js/i18n.js',
     './js/idb-store.js',
     './js/import-export.js',

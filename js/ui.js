@@ -18,6 +18,7 @@ import * as Theme from './theme.js';
 import * as Utils from './utils.js';
 import { isMissingImage } from './data.js';
 import { updateWidgetData } from './widget-bridge.js';
+import * as GlyphMatrix from './glyph-matrix.js';
 import { renderFoodPairingSection } from './pairing.js';
 import { openCompareModal } from './compare.js';
 import { openBeerPassport } from './passport.js';
@@ -95,6 +96,9 @@ export function _saveRatingFromDetail(beer, ratingData, onDone) {
 
     showToast(i18n.t('toast_rating_saved'));
     updateWidgetData();
+    if (ratingData?.score != null && ratingData.score !== '') {
+        GlyphMatrix.playRating(Number(ratingData.score)).catch(() => {});
+    }
     if (typeof onDone === 'function') onDone(ratingData);
 }
 
@@ -1682,6 +1686,8 @@ export function renderBeerDetail(beer, onSave) {
         if (Storage.getPreference('bac_enabled', true) && !Storage.getPreference('bac_manual_only', false)) {
             BAC.addDrinkToBAC(vol, beer.alcohol || 5.0, dateOverride);
         }
+        updateWidgetData();
+        GlyphMatrix.onBeerDrunk({ isFirstTime: wasLocked, rarity: beer.rarity }).catch(() => {});
 
         Analytics.track('beer_consumed', {
             beer_id: beer.id,
@@ -1766,6 +1772,7 @@ export function renderBeerDetail(beer, onSave) {
             if (Storage.getPreference('bac_enabled', true) && !Storage.getPreference('bac_manual_only', false)) {
                 BAC.removeDrinkFromBAC(vol, beer.alcohol || 5.0);
             }
+            updateWidgetData();
 
             existingData.count = newData.count; // Update ref
             wrapper.querySelector('#consumption-count').innerText = newData.count;
