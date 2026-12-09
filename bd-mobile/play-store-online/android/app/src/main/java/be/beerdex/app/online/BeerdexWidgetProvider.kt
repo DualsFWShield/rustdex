@@ -215,10 +215,10 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160).coerceAtLeast(80)
             val density = context.resources.displayMetrics.density
 
-            // Render exact-aspect-ratio card background (capped at 640x480 px)
+            // Render exact-aspect-ratio card background (capped at 300x180 px to stay well under Binder IPC limit)
             val rawW = (widthDp * density).roundToInt().coerceAtLeast(160)
             val rawH = (heightDp * density).roundToInt().coerceAtLeast(100)
-            val capScale = minOf(640f / rawW, 480f / rawH, 1f)
+            val capScale = minOf(300f / rawW, 180f / rawH, 1f)
             val bmpW = (rawW * capScale).roundToInt().coerceAtLeast(120)
             val bmpH = (rawH * capScale).roundToInt().coerceAtLeast(80)
             val dpScale = bmpW.toFloat() / widthDp.toFloat()
@@ -226,8 +226,8 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             val bgBitmap = renderWidgetBackground(bmpW, bmpH, dpScale, style, bacColor)
             views.setImageViewBitmap(R.id.widget_bg_layer, bgBitmap)
 
-            // Brand dot
-            val dotSizePx = (7f * density).roundToInt().coerceAtLeast(10)
+            // Brand dot (fixed 14px)
+            val dotSizePx = 14
             val dotColor = if (style.cardStyle == "nothing") {
                 Color.parseColor("#FF3030")
             } else {
@@ -276,7 +276,8 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             } else {
                 Color.parseColor("#80000000")
             }
-            val pillHeightPx = (22f * density).roundToInt().coerceAtLeast(28)
+            val pillHeightPx = 28
+            val pillStrokeDensity = 28f / 22f
 
             if (bacTitle.isNotEmpty()) {
                 views.setViewVisibility(R.id.widget_status_pill, View.VISIBLE)
@@ -284,10 +285,10 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
                 views.setTextColor(R.id.widget_bac_title, bacColor)
                 val statusFill = if (useScrim) scrimColor else withAlpha(bacColor, 46)
                 val statusStroke = withAlpha(bacColor, if (useScrim) 160 else 110)
-                val statusW = estimatePillWidthPx(bacTitle, 10f, density)
+                val statusW = estimatePillWidthPx(bacTitle, 10f)
                 views.setImageViewBitmap(
                     R.id.widget_status_pill_bg,
-                    renderPillBitmap(statusFill, statusStroke, statusW, pillHeightPx, density)
+                    renderPillBitmap(statusFill, statusStroke, statusW, pillHeightPx, pillStrokeDensity)
                 )
             } else {
                 views.setViewVisibility(R.id.widget_status_pill, View.GONE)
@@ -304,7 +305,7 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
                     style = style
                 )
             } else if (bacChartBase64.isNotEmpty()) {
-                decodeSampledBitmapFromBase64(bacChartBase64, 600, 200)
+                decodeSampledBitmapFromBase64(bacChartBase64, 360, 120)
             } else {
                 null
             }
@@ -352,7 +353,7 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_time_drive, style.textPrimary)
             views.setImageViewBitmap(
                 R.id.widget_drive_pill_bg,
-                renderPillBitmap(chipFill, chipStroke, estimatePillWidthPx(driveText, 11f, density), pillHeightPx, density)
+                renderPillBitmap(chipFill, chipStroke, estimatePillWidthPx(driveText, 11f), pillHeightPx, pillStrokeDensity)
             )
 
             val isNarrow = widthDp < 210
@@ -362,7 +363,7 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
                 views.setTextColor(R.id.widget_time_zero, style.textSecondary)
                 views.setImageViewBitmap(
                     R.id.widget_zero_pill_bg,
-                    renderPillBitmap(chipFill, chipStroke, estimatePillWidthPx(timeToZero, 11f, density), pillHeightPx, density)
+                    renderPillBitmap(chipFill, chipStroke, estimatePillWidthPx(timeToZero, 11f), pillHeightPx, pillStrokeDensity)
                 )
             } else {
                 views.setViewVisibility(R.id.widget_zero_chip, View.GONE)
@@ -373,22 +374,37 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_monthly, style.textSecondary)
             views.setImageViewBitmap(
                 R.id.widget_monthly_pill_bg,
-                renderPillBitmap(chipFill, chipStroke, estimatePillWidthPx(monthlyText, 11f, density), pillHeightPx, density)
+                renderPillBitmap(chipFill, chipStroke, estimatePillWidthPx(monthlyText, 11f), pillHeightPx, pillStrokeDensity)
             )
 
             // Click intent on root
+            var launchPendingIntent: PendingIntent? = null
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launchIntent ->
                 launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                val pendingIntent = PendingIntent.getActivity(
+                launchPendingIntent = PendingIntent.getActivity(
                     context,
                     0,
                     launchIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+                views.setOnClickPendingIntent(R.id.widget_root, launchPendingIntent)
             }
 
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+            try {
+                appWidgetManager.updateAppWidget(appWidgetId, views)
+            } catch (e: Throwable) {
+                // Binder-safe fallback: lightweight text-only RemoteViews with zero bitmaps
+                val fallbackViews = RemoteViews(context.packageName, R.layout.widget_beerdex_status)
+                fallbackViews.setTextViewText(R.id.widget_bac_value, bacValue)
+                fallbackViews.setTextColor(R.id.widget_bac_value, bacColor)
+                fallbackViews.setTextViewText(R.id.widget_bac_title, bacTitle)
+                fallbackViews.setTextViewText(R.id.widget_time_drive, driveText)
+                fallbackViews.setTextViewText(R.id.widget_monthly, monthlyText)
+                launchPendingIntent?.let {
+                    fallbackViews.setOnClickPendingIntent(R.id.widget_root, it)
+                }
+                appWidgetManager.updateAppWidget(appWidgetId, fallbackViews)
+            }
             scheduleNextTick(context, liveEval?.isActive == true)
         } catch (e: Exception) {
             e.printStackTrace()
@@ -556,15 +572,15 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
     ): Bitmap? {
         if (curve.size < 2 || nowMs > curve.last().first) return null
 
-        val w = 600
-        val h = 200
+        val w = 360
+        val h = 120
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val padL = 16f
-        val padR = 16f
-        val padT = 18f
-        val padB = 18f
+        val padL = 10f
+        val padR = 10f
+        val padT = 12f
+        val padB = 12f
         val plotW = w - padL - padR
         val plotH = h - padT - padB
 
@@ -584,7 +600,7 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
         // Subtle baseline
         val baselinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = withAlpha(style.textSecondary, 45)
-            strokeWidth = 2f
+            strokeWidth = 1.5f
         }
         canvas.drawLine(padL, h - padB, w - padR, h - padB, baselinePaint)
 
@@ -592,9 +608,9 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
         val limitY = mapY(sanctionThreshold).coerceIn(padT, h - padB)
         val limitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = withAlpha(style.textSecondary, 130)
-            strokeWidth = 2f
+            strokeWidth = 1.5f
             this.style = Paint.Style.STROKE
-            pathEffect = DashPathEffect(floatArrayOf(10f, 8f), 0f)
+            pathEffect = DashPathEffect(floatArrayOf(6f, 5f), 0f)
         }
         canvas.drawLine(padL, limitY, w - padR, limitY, limitPaint)
 
@@ -605,9 +621,9 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
         }
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = withAlpha(style.textSecondary, 185)
-            textSize = 19f
+            textSize = 12f
         }
-        canvas.drawText(limitLabel, padL + 4f, (limitY - 5f).coerceAtLeast(18f), labelPaint)
+        canvas.drawText(limitLabel, padL + 3f, (limitY - 3f).coerceAtLeast(12f), labelPaint)
 
         // Build smooth quadratic spline path
         val pts = curve.map { mapX(it.first.toDouble()) to mapY(it.second) }
@@ -650,7 +666,7 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
         if (style.cardStyle == "neon") {
             val neonGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.style = Paint.Style.STROKE
-                strokeWidth = 9f
+                strokeWidth = 5.5f
                 strokeCap = Paint.Cap.ROUND
                 strokeJoin = Paint.Join.ROUND
                 color = withAlpha(curveColor, 65)
@@ -661,7 +677,7 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
         // Crisp spline stroke
         val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.style = Paint.Style.STROKE
-            strokeWidth = 4f
+            strokeWidth = 2.5f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
             color = curveColor
@@ -690,26 +706,26 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
 
             val nowGuidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = withAlpha(dotColor, 140)
-                strokeWidth = 2f
+                strokeWidth = 1.5f
                 this.style = Paint.Style.STROKE
-                pathEffect = DashPathEffect(floatArrayOf(6f, 6f), 0f)
+                pathEffect = DashPathEffect(floatArrayOf(6f, 5f), 0f)
             }
             canvas.drawLine(nowX, padT, nowX, h - padB, nowGuidePaint)
 
             val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = withAlpha(dotColor, 70)
             }
-            canvas.drawCircle(nowX, nowY, 12f, haloPaint)
+            canvas.drawCircle(nowX, nowY, 7.5f, haloPaint)
 
             val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = if (style.colorScheme == "light") Color.WHITE else Color.argb(235, 255, 255, 255)
             }
-            canvas.drawCircle(nowX, nowY, 7f, ringPaint)
+            canvas.drawCircle(nowX, nowY, 4.5f, ringPaint)
 
             val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = dotColor
             }
-            canvas.drawCircle(nowX, nowY, 5f, dotPaint)
+            canvas.drawCircle(nowX, nowY, 3f, dotPaint)
         }
 
         return bitmap
@@ -1104,9 +1120,9 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
         return bitmap
     }
 
-    private fun estimatePillWidthPx(text: String, textSizeSp: Float, density: Float): Int {
+    private fun estimatePillWidthPx(text: String, textSizeSp: Float): Int {
         val textWidthDp = text.length * (textSizeSp * 0.62f) + 18f
-        return (textWidthDp * density).roundToInt().coerceIn(56, 360)
+        return (textWidthDp * (28f / 22f)).roundToInt().coerceIn(32, 112)
     }
 
     private fun optNonEmpty(json: JSONObject?, key: String): String? {
