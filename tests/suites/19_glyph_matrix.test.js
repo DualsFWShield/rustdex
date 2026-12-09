@@ -151,4 +151,17 @@ describe('💡 Glyph Matrix — Nothing Phone (3) 25x25 LED Controller', () => {
         await GlyphMatrix.clear();
         expect(clearedCount > 0).toBe(true);
     });
+
+    it('openToysManager() — returns false on web and true when native plugin resolves { opened: true }', async () => {
+        expect(await GlyphMatrix.openToysManager()).toBe(false);
+
+        window.Capacitor = {
+            Plugins: {
+                GlyphMatrix: {
+                    openToysManager: async () => ({ opened: true })
+                }
+            }
+        };
+        expect(await GlyphMatrix.openToysManager()).toBe(true);
+    });
 });

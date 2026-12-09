@@ -1,4 +1,4 @@
-const CACHE_NAME = 'Beerdex-v5.7.0'; // v5.7.0: Nothing Phone (3) Glyph Matrix 25x25 support
+const CACHE_NAME = 'Beerdex-v5.7.1'; // v5.7.1: Nothing OS Glyph Toys Manager integration
 // App shell only. Multi-megabyte media (foam.png ~85 MB, logo-bnr.png ~16 MB,
 // easter-egg mp3/mp4) is intentionally NOT precached: downloading it on install
 // delayed first-run/offline availability dramatically. It is cached lazily by

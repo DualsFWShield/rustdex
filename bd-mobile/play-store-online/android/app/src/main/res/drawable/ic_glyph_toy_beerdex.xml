@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="25"
+    android:viewportHeight="25">
+    <!-- Monochrome circular badge -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M12.5,0.5 A12,12 0 1,1 12.49,0.5 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1"
+        android:fillColor="#00000000"
+        android:pathData="M12.5,1 A11.5,11.5 0 1,1 12.49,1 Z" />
+    <!-- Pixel-art beer mug foam -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M7,6 h9 v2 h1 v2 h-11 v-2 h1 Z" />
+    <!-- Pixel-art beer mug body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M7,11 h9 v8 h-9 Z" />
+    <!-- Pixel-art beer mug handle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,12 h3 v5 h-3 v-1 h2 v-3 h-2 Z" />
+    <!-- Inner liquid vertical highlight -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M9,12 h1 v5 h-1 Z M13,12 h1 v5 h-1 Z" />
+</vector>

@@ -1576,5 +1576,7 @@
     "settings_glyph_btn_dashboard": "Cycle complet",
     "toast_glyph_on": "Glyph Matrix activée",
     "toast_glyph_off": "Glyph Matrix désactivée",
-    "toast_glyph_test": "Animation envoyée sur la Glyph Matrix"
+    "toast_glyph_test": "Animation envoyée sur la Glyph Matrix",
+    "settings_glyph_btn_manager": "Gérer dans Nothing OS (Glyph Toys)",
+    "toast_glyph_manager_unavailable": "Ouvrez Paramètres → Glyph Interface → Glyph Toys"
 }

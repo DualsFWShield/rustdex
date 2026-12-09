@@ -2,6 +2,7 @@ package co.median.android.yeenpjz;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
@@ -108,16 +109,19 @@ public class GlyphMatrixPlugin extends Plugin {
     }
 
     private String resolveDeviceTarget() {
+        boolean is25111p = invokeCommonBoolean("is25111p");
+        String fieldName = is25111p ? "DEVICE_25111p" : "DEVICE_23112";
+        String fallback = is25111p ? "A069P" : "A024";
         try {
             Class<?> glyphCls = Class.forName(CLASS_GLYPH);
-            Field f = glyphCls.getField("DEVICE_23112");
+            Field f = glyphCls.getField(fieldName);
             Object val = f.get(null);
             if (val instanceof String && !((String) val).isEmpty()) {
                 return (String) val;
             }
         } catch (Throwable ignored) {
         }
-        return "23112";
+        return fallback;
     }
 
     @PluginMethod
@@ -263,6 +267,29 @@ public class GlyphMatrixPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    @PluginMethod
+    public void openToysManager(PluginCall call) {
+        boolean opened = false;
+        try {
+            Context ctx = getContext();
+            if (ctx != null) {
+                Intent intent = new Intent();
+                intent.setComponent(new ComponentName(
+                    "com.nothing.thirdparty",
+                    "com.nothing.thirdparty.matrix.toys.manager.ToysManagerActivity"
+                ));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(intent);
+                opened = true;
+            }
+        } catch (Throwable ignored) {
+            opened = false;
+        }
+        JSObject ret = new JSObject();
+        ret.put("opened", opened);
+        call.resolve(ret);
+    }
+
     private boolean invokeSetFrame(int[] frame) {
         if (!serviceConnected || managerInstance == null) {
             return false;
@@ -289,6 +316,11 @@ public class GlyphMatrixPlugin extends Plugin {
         }
         int[] blank = new int[matrixSize * matrixSize];
         invokeSetFrame(blank);
+        try {
+            Method closeMethod = managerInstance.getClass().getMethod("closeAppMatrix");
+            closeMethod.invoke(managerInstance);
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override

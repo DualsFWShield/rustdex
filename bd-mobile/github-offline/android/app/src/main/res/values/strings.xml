@@ -6,4 +6,6 @@
     <string name="custom_url_scheme">be.beerdex.app.offline</string>
     <string name="widget_label">Beerdex BAC</string>
     <string name="widget_description">Affiche ton taux d\'alcoolémie, le temps avant de reprendre le volant, et le nombre de bières dégustées ce mois-ci.</string>
+    <string name="glyph_toy_name">Beerdex</string>
+    <string name="glyph_toy_summary">Alcoolémie &amp; bières du mois en direct</string>
 </resources>

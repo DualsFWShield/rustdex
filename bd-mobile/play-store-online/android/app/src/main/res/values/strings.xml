@@ -6,4 +6,6 @@
     <string name="custom_url_scheme">be.beerdex.app.online</string>
     <string name="widget_label">Beerdex BAC Status</string>
     <string name="widget_description">Affichez votre taux d\'alcoolémie en temps réel sur votre écran d\'accueil.</string>
+    <string name="glyph_toy_name">Beerdex</string>
+    <string name="glyph_toy_summary">Alcoolémie &amp; bières du mois en direct</string>
 </resources>

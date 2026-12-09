@@ -188,6 +188,22 @@ export async function clear() {
     }
 }
 
+/**
+ * Opens the Nothing OS Glyph Toys manager on supported devices.
+ */
+export async function openToysManager() {
+    try {
+        const fn = typeof window !== 'undefined'
+            ? window.Capacitor?.Plugins?.GlyphMatrix?.openToysManager
+            : null;
+        if (typeof fn !== 'function') return false;
+        const res = await fn();
+        return Boolean(res?.opened);
+    } catch {
+        return false;
+    }
+}
+
 async function _ensureReady() {
     if (!isEnabled()) return false;
     const supported = await isSupported();

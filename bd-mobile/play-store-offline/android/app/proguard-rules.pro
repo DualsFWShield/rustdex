@@ -26,3 +26,4 @@
 -keep class com.nothing.ketchum.** { *; }
 -dontwarn com.nothing.ketchum.**
 -keep class be.beerdex.app.**.BeerdexWidgetProvider { *; }
+-keep class * extends android.app.Service { *; }

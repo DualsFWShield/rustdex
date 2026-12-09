@@ -1326,6 +1326,8 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                     <button type="button" id="btn-glyph-test-monthly" class="setting-btn">📊 <span data-i18n="settings_glyph_btn_monthly">${i18n.t('settings_glyph_btn_monthly')}</span></button>
                     <button type="button" id="btn-glyph-test-dashboard" class="setting-btn">✨ <span data-i18n="settings_glyph_btn_dashboard">${i18n.t('settings_glyph_btn_dashboard')}</span></button>
                 </div>
+
+                <button type="button" id="btn-glyph-open-manager" class="setting-btn">⚙️ <span data-i18n="settings_glyph_btn_manager">${i18n.t('settings_glyph_btn_manager')}</span></button>
             </div>
         </div>
     `;
@@ -2440,6 +2442,16 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
             });
         }
     });
+
+    const btnGlyphOpenManager = container.querySelector('#btn-glyph-open-manager');
+    if (btnGlyphOpenManager) {
+        btnGlyphOpenManager.addEventListener('click', async () => {
+            const opened = await GlyphMatrix.openToysManager();
+            if (!opened) {
+                showToast(i18n.t('toast_glyph_manager_unavailable'));
+            }
+        });
+    }
 
     const patchnoteEl = container.querySelector('.patchnote-section[data-new="true"]');
     if (patchnoteEl) {
