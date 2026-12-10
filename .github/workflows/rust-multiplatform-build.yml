@@ -256,13 +256,18 @@ jobs:
       - name: Auto-Increment Version Code
         run: |
           mkdir -p bd-mobile
+          VNAME=$(grep "VERSION_NAME=" bd-mobile/version.properties 2>/dev/null | cut -d'=' -f2 | tr -d '\r' || echo "5.1.0")
+          if [ -z "$VNAME" ]; then VNAME="5.1.0"; fi
           BASE_ONLINE=$(grep "VERSION_CODE_ONLINE=" bd-mobile/version.properties 2>/dev/null | cut -d'=' -f2 || echo "146")
           BASE_OFFLINE=$(grep "VERSION_CODE_OFFLINE=" bd-mobile/version.properties 2>/dev/null | cut -d'=' -f2 || echo "147")
           NEW_ONLINE=$((BASE_ONLINE + ${{ github.run_number }}))
           NEW_OFFLINE=$((BASE_OFFLINE + ${{ github.run_number }}))
           sed -i "s/VERSION_CODE_ONLINE=.*/VERSION_CODE_ONLINE=$NEW_ONLINE/" bd-mobile/version.properties
           sed -i "s/VERSION_CODE_OFFLINE=.*/VERSION_CODE_OFFLINE=$NEW_OFFLINE/" bd-mobile/version.properties
-          echo "Build Numbers: Online=$NEW_ONLINE, Offline=$NEW_OFFLINE"
+          echo "VNAME=$VNAME" >> "$GITHUB_ENV"
+          echo "NEW_ONLINE=$NEW_ONLINE" >> "$GITHUB_ENV"
+          echo "NEW_OFFLINE=$NEW_OFFLINE" >> "$GITHUB_ENV"
+          echo "Build Numbers: Name=$VNAME, Online=$NEW_ONLINE, Offline=$NEW_OFFLINE"
 
       - name: Setup Keystore
         run: |
@@ -284,6 +289,36 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.BEERDEX_KEYSTORE_PASSWORD || 'beerdex-secret' }}
           RELEASE_KEY_ALIAS: ${{ secrets.BEERDEX_KEY_ALIAS || 'beerdex-key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.BEERDEX_KEY_PASSWORD || 'beerdex-secret' }}
+
+      - name: Generate release-meta.json
+        run: |
+          mkdir -p release
+          node --input-type=commonjs -e '
+            const fs = require("fs");
+            const vName = process.env.VNAME || "5.1.0";
+            const onlineCode = Number(process.env.NEW_ONLINE || "0");
+            const offlineCode = Number(process.env.NEW_OFFLINE || "0");
+            fs.writeFileSync("release/release-meta.json", JSON.stringify({
+              appId: "beerdex",
+              versionName: vName,
+              variants: {
+                online: {
+                  packageId: "be.beerdex.app.online",
+                  apkName: "beerdex-github-online.apk",
+                  versionCode: onlineCode,
+                  versionName: vName
+                },
+                offline: {
+                  packageId: "be.beerdex.app.offline",
+                  apkName: "beerdex-github-offline.apk",
+                  versionCode: offlineCode,
+                  versionName: vName
+                }
+              },
+              ephemeralSignature: false,
+              builtAt: new Date().toISOString()
+            }, null, 2));
+          '
 
       - name: Upload Android Release Artifacts
         uses: actions/upload-artifact@v4
@@ -334,6 +369,7 @@ jobs:
             beerdex-web-pwa.zip
             release/*.aab
             release/*.apk
+            release/release-meta.json
           draft: false
           prerelease: false
           generate_release_notes: true
