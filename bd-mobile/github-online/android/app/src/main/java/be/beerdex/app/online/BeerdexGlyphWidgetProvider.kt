@@ -14,6 +14,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -22,6 +23,7 @@ import android.os.VibratorManager
 import android.widget.RemoteViews
 import be.beerdex.app.online.R
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -45,7 +47,9 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
         private const val REQ_CODE_OPEN_APP = 4302
 
         private const val MATRIX_SIZE = 25
-        private const val BITMAP_SIZE_PX = 280
+        private const val MIN_BITMAP_SIZE_PX = 560
+        private const val MAX_BITMAP_SIZE_PX = 840
+        private const val DEFAULT_BITMAP_SIZE_PX = 720
 
         private const val MODE_BAC = 0
         private const val MODE_PEAK = 1
@@ -88,7 +92,7 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
                     val next = (cur + 1) % MODE_COUNT
                     prefs.edit().putInt(PREF_MODE_PREFIX + appWidgetId, next).apply()
                     triggerTapHaptic(context)
-                    updateWidget(context, AppWidgetManager.getInstance(context), appWidgetId)
+                    updateWidget(context, AppWidgetManager.getInstance(context), appWidgetId, null)
                 }
             }
             ACTION_GLYPH_TICK,
@@ -111,7 +115,7 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         for (appWidgetId in appWidgetIds) {
-            updateWidget(context, appWidgetManager, appWidgetId)
+            updateWidget(context, appWidgetManager, appWidgetId, null)
         }
     }
 
@@ -121,7 +125,7 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle
     ) {
-        updateWidget(context, appWidgetManager, appWidgetId)
+        updateWidget(context, appWidgetManager, appWidgetId, newOptions)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -140,10 +144,23 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
     private fun updateWidget(
         context: Context,
         appWidgetManager: AppWidgetManager,
-        appWidgetId: Int
+        appWidgetId: Int,
+        optionsOverride: Bundle? = null
     ) {
         try {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val options = optionsOverride ?: appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val density = context.resources.displayMetrics.density
+            val minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180).coerceAtLeast(110)
+            val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180).coerceAtLeast(110)
+            val maxW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, minW).coerceAtLeast(minW)
+            val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minH).coerceAtLeast(minH)
+            val dialDp = maxOf(minOf(minW, maxH), minOf(maxW, minH))
+            val sizePx = if (dialDp > 0) {
+                (dialDp * density).roundToInt().coerceIn(MIN_BITMAP_SIZE_PX, MAX_BITMAP_SIZE_PX)
+            } else {
+                DEFAULT_BITMAP_SIZE_PX
+            }
             val jsonStr = prefs.getString("widget_data_json", "") ?: ""
             val json = try {
                 if (jsonStr.isNotEmpty()) JSONObject(jsonStr) else null
@@ -194,11 +211,12 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
                 mode = mode,
                 transparent = transparent,
                 bgOpacity = bgOpacity,
-                isAlertState = isAlertState
+                isAlertState = isAlertState,
+                sizePx = sizePx
             )
 
             val views = RemoteViews(context.packageName, R.layout.widget_beerdex_glyph)
-            views.setImageViewBitmap(R.id.glyph_widget_canvas, dialBitmap)
+            setHighResBitmap(views, R.id.glyph_widget_canvas, dialBitmap)
 
             val cycleIntent = Intent(context, BeerdexGlyphWidgetProvider::class.java).apply {
                 action = ACTION_GLYPH_CYCLE
@@ -489,19 +507,43 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    private fun setHighResBitmap(views: RemoteViews, viewId: Int, bitmap: Bitmap) {
+        try {
+            val pngStream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, pngStream)
+            var bytes = pngStream.toByteArray()
+            if (bytes.size > 160_000) {
+                val webpStream = ByteArrayOutputStream()
+                val fmt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Bitmap.CompressFormat.WEBP_LOSSY
+                } else {
+                    @Suppress("DEPRECATION")
+                    Bitmap.CompressFormat.WEBP
+                }
+                bitmap.compress(fmt, 88, webpStream)
+                bytes = webpStream.toByteArray()
+            }
+            views.setImageViewIcon(viewId, Icon.createWithData(bytes, 0, bytes.size))
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     private fun renderDialBitmap(
         pixels: IntArray,
         accentMask: BooleanArray,
         mode: Int,
         transparent: Boolean,
         bgOpacity: Int,
-        isAlertState: Boolean
+        isAlertState: Boolean,
+        sizePx: Int
     ): Bitmap {
-        val bitmap = Bitmap.createBitmap(BITMAP_SIZE_PX, BITMAP_SIZE_PX, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val cx = BITMAP_SIZE_PX / 2f
-        val cy = BITMAP_SIZE_PX / 2f
-        val radius = BITMAP_SIZE_PX / 2f - 4f
+        val s = sizePx / 280f
+        val cx = sizePx / 2f
+        val cy = sizePx / 2f
+        val radius = sizePx / 2f - (4f * s)
 
         val alphaScale = if (transparent) (bgOpacity / 100f).coerceIn(0.18f, 0.85f) else 1f
         val centerAlpha = (242 * alphaScale).roundToInt().coerceIn(0, 255)
@@ -519,13 +561,20 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
 
         val bezelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 2.5f
+            strokeWidth = 1.6f * s
             color = if (isAlertState) Color.argb(170, 255, 48, 48) else Color.argb(120, 90, 90, 105)
         }
-        canvas.drawCircle(cx, cy, radius - 1f, bezelPaint)
+        canvas.drawCircle(cx, cy, radius - (1f * s), bezelPaint)
 
-        val gridOrigin = 34f
-        val step = (BITMAP_SIZE_PX - gridOrigin * 2f) / (MATRIX_SIZE - 1).toFloat()
+        val innerRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 0.8f * s
+            color = Color.argb(38, 255, 255, 255)
+        }
+        canvas.drawCircle(cx, cy, radius - (2.2f * s), innerRimPaint)
+
+        val gridOrigin = 34f * s
+        val step = (sizePx - gridOrigin * 2f) / (MATRIX_SIZE - 1).toFloat()
         val unlitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(42, 255, 255, 255)
         }
@@ -545,16 +594,16 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
                 val idx = y * MATRIX_SIZE + x
                 val b = pixels[idx]
                 if (b <= 0) {
-                    canvas.drawCircle(px, py, 1.9f, unlitPaint)
+                    canvas.drawCircle(px, py, 1.65f * s, unlitPaint)
                 } else {
                     val ledAlpha = ((b / 255f) * 255f).roundToInt().coerceIn(55, 255)
-                    val r = if (accentMask[idx]) 255 else 255
+                    val r = 255
                     val g = if (accentMask[idx]) 48 else 255
                     val bl = if (accentMask[idx]) 48 else 255
-                    glowPaint.color = Color.argb((ledAlpha * 0.28f).roundToInt(), r, g, bl)
-                    canvas.drawCircle(px, py, 4.6f, glowPaint)
+                    glowPaint.color = Color.argb((ledAlpha * 0.24f).roundToInt(), r, g, bl)
+                    canvas.drawCircle(px, py, 4.3f * s, glowPaint)
                     ledPaint.color = Color.argb(ledAlpha, r, g, bl)
-                    canvas.drawCircle(px, py, 3.0f, ledPaint)
+                    canvas.drawCircle(px, py, 2.85f * s, ledPaint)
                 }
             }
         }
@@ -562,11 +611,11 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
         // 4 subtle mode indicator dots at bottom inner rim
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         for (m in 0 until MODE_COUNT) {
-            val mx = cx + (m - 1.5f) * 12f
-            val my = BITMAP_SIZE_PX - 18f
+            val mx = cx + (m - 1.5f) * (12f * s)
+            val my = sizePx - (18f * s)
             val active = (m == mode)
             dotPaint.color = if (active) Color.parseColor("#FF3030") else Color.argb(75, 255, 255, 255)
-            canvas.drawCircle(mx, my, if (active) 3.2f else 2.0f, dotPaint)
+            canvas.drawCircle(mx, my, if (active) 3.0f * s else 1.8f * s, dotPaint)
         }
 
         return bitmap
