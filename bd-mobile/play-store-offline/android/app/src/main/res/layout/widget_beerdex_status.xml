@@ -121,6 +121,21 @@
                 android:layout_marginBottom="3dp" />
 
             <TextView
+                android:id="@+id/widget_peak_bac"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#FFCC00"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:layout_marginStart="8dp"
+                android:layout_marginBottom="4dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/widget_updated_time"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

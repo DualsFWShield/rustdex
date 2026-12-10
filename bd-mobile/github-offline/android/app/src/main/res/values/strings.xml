@@ -8,4 +8,6 @@
     <string name="widget_description">Affiche ton taux d\'alcoolémie, le temps avant de reprendre le volant, et le nombre de bières dégustées ce mois-ci.</string>
     <string name="glyph_toy_name">Beerdex</string>
     <string name="glyph_toy_summary">Alcoolémie &amp; bières du mois en direct</string>
+    <string name="glyph_widget_label">Beerdex Glyph (Rond)</string>
+    <string name="glyph_widget_description">Widget rond 25x25 style Glyph : alcoolémie, pic, bières du mois et chope. Touchez pour changer de mode.</string>
 </resources>

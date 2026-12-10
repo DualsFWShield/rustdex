@@ -7727,6 +7727,73 @@ body.reduced-motion *::after {
     color: var(--w-text-secondary, #a0a0a0);
 }
 
+#settings-container .beerdex-widget-preview .w-peak-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--w-accent-gold, #ffc000);
+    margin-left: 6px;
+    white-space: nowrap;
+}
+
+#settings-container .beerdex-widget-preview.w-style-nothing .w-peak-badge {
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+#settings-container .widget-preview-mode-switcher {
+    display: inline-flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#settings-container .widget-preview-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, #a0a0a0);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+#settings-container .widget-preview-mode-btn.is-active {
+    background: var(--accent-gold, #ffc000);
+    color: #111111;
+}
+
+#settings-container .beerdex-glyph-widget-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 0 4px;
+}
+
+#settings-container #beerdex-glyph-preview-canvas {
+    width: 196px;
+    height: 196px;
+    cursor: pointer;
+    border-radius: 50%;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#settings-container .widget-glyph-hint {
+    font-size: 0.72rem;
+    color: var(--text-secondary, #a0a0a0);
+    text-align: center;
+}
+
 #settings-container .beerdex-widget-preview .w-timestamp {
     font-size: 0.72rem;
     font-weight: 600;

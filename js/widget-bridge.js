@@ -372,6 +372,57 @@ function buildLiveState(sim) {
     };
 }
 
+function formatClockHHMM(ms) {
+    const d = new Date(ms);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+}
+
+function computeSessionPeak(curve, nowMs) {
+    if (!Array.isArray(curve) || curve.length === 0) {
+        return { peakBac: 0, peakTimeMs: null };
+    }
+    const lastPt = curve[curve.length - 1];
+    if (!lastPt || nowMs > lastPt.time) {
+        return { peakBac: 0, peakTimeMs: null };
+    }
+
+    const currentBac = interpolateBacAt(curve, nowMs);
+    const hasFuture = curve.some(pt => pt && pt.time >= nowMs && pt.bac > 0.001);
+    if (currentBac <= 0.001 && !hasFuture) {
+        return { peakBac: 0, peakTimeMs: null };
+    }
+
+    let anchorIdx = 0;
+    for (let i = 0; i < curve.length; i++) {
+        if (curve[i].time <= nowMs) {
+            anchorIdx = i;
+        } else {
+            break;
+        }
+    }
+    let startIdx = anchorIdx;
+    while (startIdx > 0 && curve[startIdx].bac > 0.001) {
+        startIdx--;
+    }
+
+    let peakBac = 0;
+    let peakTimeMs = null;
+    for (let j = startIdx; j < curve.length; j++) {
+        const pt = curve[j];
+        if (pt && pt.bac > peakBac) {
+            peakBac = pt.bac;
+            peakTimeMs = pt.time;
+        }
+    }
+
+    if (peakBac <= 0.001) {
+        return { peakBac: 0, peakTimeMs: null };
+    }
+    return { peakBac, peakTimeMs };
+}
+
 /**
  * Builds the complete v2 widget payload JSON object.
  */
@@ -379,6 +430,7 @@ export function buildWidgetPayload(options = {}) {
     const now = options.now instanceof Date ? options.now : new Date();
     const style = resolveWidgetStyle(options.styleSettings || null);
     const bacEnabled = Boolean(Storage.getPreference('bac_enabled', true));
+    const peakLabel = tTemplate('widget_peak_label', 'Pic');
 
     let bacValue = '0.00';
     let bacColor = '#4CAF50';
@@ -386,6 +438,8 @@ export function buildWidgetPayload(options = {}) {
     let bacMessage = '';
     let timeToDriveStr = '✅';
     let timeToZeroStr = '✅';
+    let peakBacValue = '';
+    let peakBacTime = '';
     let live = null;
 
     if (bacEnabled) {
@@ -398,6 +452,19 @@ export function buildWidgetPayload(options = {}) {
         timeToDriveStr = formatTime(BAC.getHoursToDrive(sim));
         timeToZeroStr = formatTime(BAC.getHoursToZero(sim));
         live = buildLiveState(sim);
+
+        const sessionPeak = computeSessionPeak(sim.curve, now.getTime());
+        if (sessionPeak.peakBac > 0.001) {
+            peakBacValue = sessionPeak.peakBac.toFixed(2);
+            peakBacTime = sessionPeak.peakTimeMs ? formatClockHHMM(sessionPeak.peakTimeMs) : '';
+        } else if (options.demoIfEmpty) {
+            const demoCurve = buildDemoCurve();
+            const demoPeak = demoCurve.reduce((best, pt) => (pt.bac > best.bac ? pt : best), demoCurve[0]);
+            if (demoPeak && demoPeak.bac > 0.001) {
+                peakBacValue = demoPeak.bac.toFixed(2);
+                peakBacTime = formatClockHHMM(demoPeak.time);
+            }
+        }
     }
 
     const monthlyCount = getMonthlyTastingCount(now);
@@ -412,6 +479,9 @@ export function buildWidgetPayload(options = {}) {
         bac_title: bacTitle,
         bac_message: bacMessage,
         bac_enabled: bacEnabled,
+        peak_bac_value: peakBacValue,
+        peak_bac_time: peakBacTime,
+        peak_label: peakLabel,
         time_to_drive: timeToDriveStr,
         time_to_zero: timeToZeroStr,
         monthly_count: String(monthlyCount),
@@ -466,7 +536,9 @@ export async function updateWidgetData() {
         await WidgetBridgePlugin.setRegisteredWidgets({
             widgets: [
                 'be.beerdex.app.offline.BeerdexWidgetProvider',
-                'be.beerdex.app.online.BeerdexWidgetProvider'
+                'be.beerdex.app.online.BeerdexWidgetProvider',
+                'be.beerdex.app.offline.BeerdexGlyphWidgetProvider',
+                'be.beerdex.app.online.BeerdexGlyphWidgetProvider'
             ]
         });
         await WidgetBridgePlugin.reloadAllTimelines();
@@ -648,6 +720,40 @@ export function drawMiniChart(bacStatus, styleConfig = null, curveOverride = nul
     }
     ctx.stroke();
     ctx.restore();
+
+    // Peak BAC apex marker & label
+    const peakPt = curve.reduce((best, pt) => (pt && pt.bac > best.bac ? pt : best), curve[0]);
+    if (peakPt && peakPt.bac > 0.01) {
+        const px = Math.max(padX + 6, Math.min(width - padX - 6, toX(peakPt.time)));
+        const py = Math.max(padTop + 4, Math.min(plotBottom - 4, toY(peakPt.bac)));
+        const peakColor = isNothing
+            ? (peakPt.bac >= (rules.sanctionThreshold || 0.5) ? '#FF3030' : (isLight ? '#000000' : '#FFFFFF'))
+            : (style.colors?.accent_gold || '#FFC000');
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(px, py - 7);
+        ctx.lineTo(px + 6, py);
+        ctx.lineTo(px, py + 7);
+        ctx.lineTo(px - 6, py);
+        ctx.closePath();
+        ctx.fillStyle = peakColor;
+        ctx.fill();
+        ctx.strokeStyle = isLight ? '#FFFFFF' : '#0A0A0C';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const peakText = `▲ ${peakPt.bac.toFixed(2)}`;
+        ctx.font = '700 18px sans-serif';
+        const tw = ctx.measureText(peakText).width;
+        const labelX = Math.max(padX + 2, Math.min(width - padX - tw - 2, px - tw / 2));
+        const labelY = py > padTop + 26 ? py - 10 : Math.min(plotBottom - 4, py + 24);
+        ctx.fillStyle = peakColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(peakText, labelX, labelY);
+        ctx.restore();
+    }
 
     // 'Now' vertical guide
     const nowTime = Math.max(tMin, Math.min(tMax, Date.now()));

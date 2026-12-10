@@ -43,8 +43,10 @@ public class BeerdexGlyphToyService extends Service {
     private static final int MAX_HARDWARE_BRIGHTNESS = 4095;
 
     private static final int MODE_BAC = 0;
-    private static final int MODE_MONTHLY = 1;
-    private static final int MODE_MUG = 2;
+    private static final int MODE_PEAK = 1;
+    private static final int MODE_MONTHLY = 2;
+    private static final int MODE_MUG = 3;
+    private static final int MODE_COUNT = 4;
 
     private Object managerInstance = null;
     private Object callbackProxy = null;
@@ -67,7 +69,7 @@ public class BeerdexGlyphToyService extends Service {
                 String event = bundle != null ? bundle.getString(keyToyData, "") : "";
                 if (eventChange.equals(event)) {
                     triggerHaptic(VibrationEffect.EFFECT_HEAVY_CLICK, 35L);
-                    currentMode = (currentMode + 1) % 3;
+                    currentMode = (currentMode + 1) % MODE_COUNT;
                     renderCurrentMode();
                 } else if (eventActionDown.equals(event)) {
                     triggerHaptic(VibrationEffect.EFFECT_TICK, 15L);
@@ -219,8 +221,7 @@ public class BeerdexGlyphToyService extends Service {
         } catch (Throwable ignored) {
         }
 
-        if (currentMode == MODE_BAC) {
-            double bac = extractLiveBac(json, prefs);
+        if (currentMode == MODE_BAC || currentMode == MODE_PEAK) {
             double limit = 0.5;
             if (json != null) {
                 JSONObject live = json.optJSONObject("live");
@@ -228,7 +229,13 @@ public class BeerdexGlyphToyService extends Service {
                     limit = live.optDouble("sanction_threshold", 0.5);
                 }
             }
-            renderBacFrame(frame, size, bac, limit);
+            if (currentMode == MODE_PEAK) {
+                double peakBac = extractSessionPeakBac(json, prefs);
+                renderPeakFrame(frame, size, peakBac, limit);
+            } else {
+                double bac = extractLiveBac(json, prefs);
+                renderBacFrame(frame, size, bac, limit);
+            }
         } else if (currentMode == MODE_MONTHLY) {
             String countStr = json != null ? json.optString("monthly_count", "") : "";
             if (countStr.isEmpty()) {
@@ -297,6 +304,99 @@ public class BeerdexGlyphToyService extends Service {
             return prefBac != null ? Double.parseDouble(prefBac.replace(',', '.')) : 0.0;
         } catch (Throwable ignored) {
             return 0.0;
+        }
+    }
+
+    private double extractSessionPeakBac(JSONObject json, SharedPreferences prefs) {
+        if (json != null) {
+            JSONObject live = json.optJSONObject("live");
+            if (live != null) {
+                JSONArray curve = live.optJSONArray("curve");
+                if (curve != null && curve.length() > 0) {
+                    long nowMs = System.currentTimeMillis();
+                    int anchorIdx = 0;
+                    long lastT = -1L;
+                    for (int i = 0; i < curve.length(); i++) {
+                        JSONArray pt = curve.optJSONArray(i);
+                        if (pt != null && pt.length() >= 2) {
+                            long t = pt.optLong(0, -1L);
+                            if (t >= 0) {
+                                lastT = t;
+                                if (t <= nowMs) {
+                                    anchorIdx = i;
+                                }
+                            }
+                        }
+                    }
+                    if (lastT >= 0 && nowMs <= lastT) {
+                        int startIdx = anchorIdx;
+                        while (startIdx > 0) {
+                            JSONArray pt = curve.optJSONArray(startIdx);
+                            double b = pt != null ? pt.optDouble(1, 0.0) : 0.0;
+                            if (b <= 0.001) break;
+                            startIdx--;
+                        }
+                        double peak = 0.0;
+                        for (int j = startIdx; j < curve.length(); j++) {
+                            JSONArray pt = curve.optJSONArray(j);
+                            if (pt != null && pt.length() >= 2) {
+                                double b = pt.optDouble(1, 0.0);
+                                if (b > peak) peak = b;
+                            }
+                        }
+                        if (peak > 0.001) {
+                            return peak;
+                        }
+                    }
+                }
+            }
+            String peakStr = json.optString("peak_bac_value", "");
+            if (!peakStr.isEmpty()) {
+                try {
+                    return Math.max(0.0, Double.parseDouble(peakStr.replace(',', '.')));
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return extractLiveBac(json, prefs);
+    }
+
+    private void renderPeakFrame(int[] frame, int size, double peakBac, double limit) {
+        if (size < 16) {
+            String shortText = String.format(Locale.US, "%.1f", Math.max(0.0, peakBac));
+            drawTextCentered(frame, size, shortText, 3, 255);
+            return;
+        }
+        // Upward peak triangle centered at top (y = 2..4)
+        int mid = size / 2;
+        setPixel(frame, size, mid, 2, 255);
+        for (int dx = -1; dx <= 1; dx++) {
+            setPixel(frame, size, mid + dx, 3, 255);
+        }
+        for (int dx = -2; dx <= 2; dx++) {
+            setPixel(frame, size, mid + dx, 4, 255);
+        }
+
+        String text = String.format(Locale.US, "%.2f", Math.max(0.0, peakBac));
+        drawTextCentered(frame, size, text, 7, 255);
+
+        int barY = 15;
+        int barX0 = 5;
+        int barX1 = size - 6;
+        int barW = barX1 - barX0 + 1;
+        double maxScale = Math.max(limit * 1.5, 0.8);
+        int filled = (int) Math.round(Math.min(1.0, Math.max(0.0, peakBac / maxScale)) * barW);
+        int limitIdx = (int) Math.round(Math.min(1.0, limit / maxScale) * (barW - 1));
+
+        for (int i = 0; i < barW; i++) {
+            int x = barX0 + i;
+            int brightness = i < filled ? 255 : 55;
+            if (i == limitIdx) brightness = 180;
+            setPixel(frame, size, x, barY, brightness);
+            setPixel(frame, size, x, barY + 1, brightness);
+        }
+        if (peakBac >= limit) {
+            drawTextCentered(frame, size, "!", 19, 255);
         }
     }
 

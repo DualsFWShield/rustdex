@@ -95,7 +95,11 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
         val curve: List<Pair<Long, Double>>,
         val currentBac: Double,
         val sanctionThreshold: Double,
-        val withdrawThreshold: Double
+        val withdrawThreshold: Double,
+        val sessionPeakBac: Double,
+        val sessionPeakTimeMs: Long?,
+        val peakBacValue: String,
+        val peakBacTime: String
     )
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -269,6 +273,37 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             )
             views.setTextColor(R.id.widget_bac_unit, style.textSecondary)
 
+            // Peak BAC inline badge
+            val peakVal = liveEval?.peakBacValue ?: optNonEmpty(json, "peak_bac_value") ?: ""
+            val peakTime = liveEval?.peakBacTime ?: optNonEmpty(json, "peak_bac_time") ?: ""
+            val peakLabel = optNonEmpty(json, "peak_label") ?: "Pic"
+            val peakNum = liveEval?.sessionPeakBac ?: peakVal.replace(',', '.').toDoubleOrNull() ?: 0.0
+            val sanctionLim = liveEval?.sanctionThreshold ?: 0.5
+            if (bacEnabled && peakVal.isNotEmpty() && peakNum > 0.001) {
+                val rawPeakText = if (widthDp >= 235 && peakTime.isNotEmpty()) {
+                    "\u25B2 $peakLabel $peakVal \u00B7 $peakTime"
+                } else {
+                    "\u25B2 $peakVal"
+                }
+                val peakText = if (style.cardStyle == "nothing") {
+                    rawPeakText.uppercase(Locale.getDefault())
+                } else {
+                    rawPeakText
+                }
+                val peakColor = if (style.cardStyle == "nothing") {
+                    if (peakNum >= sanctionLim) Color.parseColor("#FF3030") else style.textSecondary
+                } else if (peakNum >= sanctionLim) {
+                    Color.parseColor("#FF9800")
+                } else {
+                    style.accentGold
+                }
+                views.setTextViewText(R.id.widget_peak_bac, peakText)
+                views.setTextColor(R.id.widget_peak_bac, peakColor)
+                views.setViewVisibility(R.id.widget_peak_bac, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_peak_bac, View.GONE)
+            }
+
             // Status pill
             val useScrim = style.transparent && style.bgOpacity < 30
             val scrimColor = if (style.colorScheme == "light") {
@@ -302,7 +337,9 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
                     sanctionThreshold = liveEval.sanctionThreshold,
                     withdrawThreshold = liveEval.withdrawThreshold,
                     bacColor = bacColor,
-                    style = style
+                    style = style,
+                    peakBac = liveEval.sessionPeakBac,
+                    peakTimeMs = liveEval.sessionPeakTimeMs
                 )
             } else if (bacChartBase64.isNotEmpty()) {
                 decodeSampledBitmapFromBase64(bacChartBase64, 360, 120)
@@ -537,6 +574,41 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             .replace("{wait}", waitStr)
             .replace("{time}", timeAtStr)
 
+        val isActive = currentBac > 0.001 || peakBac > 0.001
+        var sessionPeakBac = 0.0
+        var sessionPeakTimeMs: Long? = null
+        if (isActive && curve.isNotEmpty()) {
+            var anchorIdx = 0
+            for (i in curve.indices) {
+                if (curve[i].first <= nowMs) {
+                    anchorIdx = i
+                } else {
+                    break
+                }
+            }
+            var startIdx = anchorIdx
+            while (startIdx > 0 && curve[startIdx].second > 0.001) {
+                startIdx--
+            }
+            for (j in startIdx until curve.size) {
+                val (tMs, b) = curve[j]
+                if (b > sessionPeakBac) {
+                    sessionPeakBac = b
+                    sessionPeakTimeMs = tMs
+                }
+            }
+        }
+        val peakBacValue = if (sessionPeakBac > 0.001) {
+            String.format(Locale.US, "%.2f", sessionPeakBac)
+        } else {
+            ""
+        }
+        val peakBacTime = if (sessionPeakBac > 0.001 && sessionPeakTimeMs != null) {
+            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(sessionPeakTimeMs))
+        } else {
+            ""
+        }
+
         return LiveBacEvaluation(
             bacValue = String.format(Locale.US, "%.2f", currentBac),
             bacColor = tierColor,
@@ -545,11 +617,15 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             timeToDrive = waitStr,
             timeToZero = zeroStr,
             liveTime = liveTime,
-            isActive = currentBac > 0.001 || peakBac > 0.001,
+            isActive = isActive,
             curve = curve,
             currentBac = currentBac,
             sanctionThreshold = sanctionThreshold,
-            withdrawThreshold = withdrawThreshold
+            withdrawThreshold = withdrawThreshold,
+            sessionPeakBac = sessionPeakBac,
+            sessionPeakTimeMs = sessionPeakTimeMs,
+            peakBacValue = peakBacValue,
+            peakBacTime = peakBacTime
         )
     }
 
@@ -572,7 +648,9 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
         sanctionThreshold: Double,
         withdrawThreshold: Double,
         bacColor: Int,
-        style: WidgetStyle
+        style: WidgetStyle,
+        peakBac: Double = 0.0,
+        peakTimeMs: Long? = null
     ): Bitmap? {
         if (curve.size < 2 || nowMs > curve.last().first) return null
 
@@ -687,6 +765,40 @@ class BeerdexWidgetProvider : AppWidgetProvider() {
             color = curveColor
         }
         canvas.drawPath(linePath, strokePaint)
+
+        // Peak apex marker & label
+        if (peakBac > 0.01 && peakTimeMs != null && peakTimeMs in curve.first().first..curve.last().first) {
+            val px = mapX(peakTimeMs.toDouble()).coerceIn(padL + 6f, w - padR - 6f)
+            val py = mapY(peakBac).coerceIn(padT + 4f, h - padB - 4f)
+            val peakMarkerColor = if (style.cardStyle == "nothing") {
+                if (peakBac >= sanctionThreshold) Color.parseColor("#FF3030") else style.textPrimary
+            } else {
+                style.accentGold
+            }
+            val diamondPath = Path().apply {
+                moveTo(px, py - 4.5f)
+                lineTo(px + 4.5f, py)
+                lineTo(px, py + 4.5f)
+                lineTo(px - 4.5f, py)
+                close()
+            }
+            val diamondPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.style = Paint.Style.FILL
+                color = peakMarkerColor
+            }
+            canvas.drawPath(diamondPath, diamondPaint)
+
+            val peakText = "\u25B2 ${String.format(Locale.US, "%.2f", peakBac)}"
+            val peakTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = peakMarkerColor
+                textSize = 11f
+                isFakeBoldText = true
+            }
+            val tw = peakTextPaint.measureText(peakText)
+            val lx = (px - tw / 2f).coerceIn(padL + 2f, (w - padR - tw - 2f).coerceAtLeast(padL + 2f))
+            val ly = if (py > padT + 18f) py - 7f else (py + 15f).coerceAtMost(h - padB - 2f)
+            canvas.drawText(peakText, lx, ly, peakTextPaint)
+        }
 
         // Vertical dashed "Now" guide + glowing marker dot
         if (nowMs >= curve.first().first) {

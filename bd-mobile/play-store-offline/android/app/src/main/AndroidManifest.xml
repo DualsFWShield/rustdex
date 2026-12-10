@@ -59,6 +59,24 @@
                 android:resource="@xml/beerdex_widget_info" />
         </receiver>
 
+        <!-- Beerdex Round Glyph Matrix Widget -->
+        <receiver
+            android:name="be.beerdex.app.offline.BeerdexGlyphWidgetProvider"
+            android:exported="true"
+            android:label="@string/glyph_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="be.beerdex.widget.ACTION_GLYPH_TICK" />
+                <action android:name="be.beerdex.widget.ACTION_GLYPH_CYCLE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/beerdex_glyph_widget_info" />
+        </receiver>
+
         <meta-data
             android:name="NothingKey"
             android:value="test" />

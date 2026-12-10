@@ -401,4 +401,50 @@ describe('📊 Télémétrie & Wrapped — Diagnostics, Logs, Analytics & Passer
         }
     });
 
+    // ── 14. Widget Bridge : Peak BAC & Dual Widget Provider Registration ──
+    it('WidgetBridge — expose peak_bac_value/time/label et enregistre BeerdexGlyphWidgetProvider', async () => {
+        Storage.savePreference('bac_enabled', true);
+        Storage.savePreference('bac_history', []);
+        BAC.invalidateBACCache();
+
+        const soberPayload = WidgetBridge.buildWidgetPayload();
+        expect(soberPayload.peak_bac_value).toBe('');
+        expect(soberPayload.peak_bac_time).toBe('');
+        expect(typeof soberPayload.peak_label).toBe('string');
+
+        const demoPayload = WidgetBridge.buildWidgetPayload({ demoIfEmpty: true });
+        expect(demoPayload.peak_bac_value).toBe('0.48');
+        expect(/^\d{2}:\d{2}$/.test(demoPayload.peak_bac_time)).toBe(true);
+
+        BAC.addDrinkToBAC(500, 8.0);
+        const activePayload = WidgetBridge.buildWidgetPayload();
+        expect(parseFloat(activePayload.peak_bac_value) > 0).toBe(true);
+        expect(/^\d{2}:\d{2}$/.test(activePayload.peak_bac_time)).toBe(true);
+
+        const origCap = window.Capacitor;
+        let registered = [];
+        try {
+            window.Capacitor = {
+                isNativePlatform: () => true,
+                Plugins: {
+                    WidgetBridgePlugin: {
+                        setItem: async () => ({}),
+                        setRegisteredWidgets: async ({ widgets }) => { registered = widgets || []; return {}; },
+                        reloadAllTimelines: async () => ({})
+                    }
+                }
+            };
+            await WidgetBridge.updateWidgetData();
+            expect(registered.includes('be.beerdex.app.offline.BeerdexWidgetProvider')).toBe(true);
+            expect(registered.includes('be.beerdex.app.online.BeerdexWidgetProvider')).toBe(true);
+            expect(registered.includes('be.beerdex.app.offline.BeerdexGlyphWidgetProvider')).toBe(true);
+            expect(registered.includes('be.beerdex.app.online.BeerdexGlyphWidgetProvider')).toBe(true);
+        } finally {
+            if (origCap === undefined) delete window.Capacitor;
+            else window.Capacitor = origCap;
+            Storage.savePreference('bac_history', []);
+            BAC.invalidateBACCache();
+        }
+    });
+
 });

@@ -550,6 +550,10 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
             <div class="widget-preview-stage wall-vivid" id="widget-preview-stage">
                 <div class="widget-preview-topbar">
                     <span class="widget-preview-label" data-i18n="widget_preview_label">${i18n.t('widget_preview_label')}</span>
+                    <div class="widget-preview-mode-switcher" role="group" aria-label="Widget preview type">
+                        <button type="button" class="widget-preview-mode-btn is-active" data-preview-mode="card" data-i18n="widget_preview_mode_card">${i18n.t('widget_preview_mode_card')}</button>
+                        <button type="button" class="widget-preview-mode-btn" data-preview-mode="glyph" data-i18n="widget_preview_mode_glyph">${i18n.t('widget_preview_mode_glyph')}</button>
+                    </div>
                     <div class="widget-wall-switcher" role="group" aria-label="${i18n.t('widget_preview_label')}">
                         <button type="button" class="widget-wall-btn" data-wall="dark" data-i18n="widget_preview_wall_dark">${i18n.t('widget_preview_wall_dark')}</button>
                         <button type="button" class="widget-wall-btn is-active" data-wall="vivid" data-i18n="widget_preview_wall_vivid">${i18n.t('widget_preview_wall_vivid')}</button>
@@ -557,6 +561,10 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                     </div>
                 </div>
                 <div class="beerdex-widget-preview" id="beerdex-widget-preview"></div>
+                <div class="beerdex-glyph-widget-preview-wrap" id="beerdex-glyph-widget-preview-wrap" style="display:none;">
+                    <canvas id="beerdex-glyph-preview-canvas" width="220" height="220"></canvas>
+                    <span class="widget-glyph-hint" data-i18n="widget_glyph_hint">${i18n.t('widget_glyph_hint')}</span>
+                </div>
             </div>
 
             <div class="setting-sublist">
@@ -1604,6 +1612,142 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     };
 
+    let glyphPreviewMode = 0;
+
+    const drawGlyphPreviewDial = (payload, style) => {
+        const canvas = container.querySelector('#beerdex-glyph-preview-canvas');
+        if (!canvas || typeof canvas.getContext !== 'function') return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const r = w / 2 - 4;
+        const bgAlpha = style.transparent ? (style.bg_opacity / 100) : 1;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        const grad = ctx.createRadialGradient(cx, cy - r * 0.2, r * 0.1, cx, cy, r);
+        grad.addColorStop(0, hexToRgba('#181820', Math.max(0.18, bgAlpha)));
+        grad.addColorStop(1, hexToRgba('#09090D', Math.max(0.24, bgAlpha)));
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.stroke();
+        ctx.restore();
+
+        const size = 25;
+        let pixels = GlyphMatrix.createEmptyFrame(size);
+        const accentMask = new Array(size * size).fill(false);
+
+        const setPix = (x, y, val, accent = false) => {
+            if (x < 0 || x >= size || y < 0 || y >= size) return;
+            const dx = x - 12;
+            const dy = y - 12;
+            if (dx * dx + dy * dy > 12.5 * 12.5) return;
+            pixels[y * size + x] = val;
+            if (accent) accentMask[y * size + x] = true;
+        };
+
+        const bacNum = Math.max(0, parseFloat(payload.bac_value) || 0);
+        const peakNum = Math.max(0, parseFloat(payload.peak_bac_value) || 0);
+        const limit = 0.5;
+
+        if (glyphPreviewMode === 0 || glyphPreviewMode === 1) {
+            const val = glyphPreviewMode === 1 ? peakNum : bacNum;
+            const isOver = val >= limit;
+            if (glyphPreviewMode === 1) {
+                setPix(12, 2, 255, isOver);
+                setPix(11, 3, 255, isOver); setPix(12, 3, 255, isOver); setPix(13, 3, 255, isOver);
+                for (let x = 10; x <= 14; x++) setPix(x, 4, 255, isOver);
+            }
+            const txt = GlyphMatrix.renderTextPixels(val.toFixed(2), { size, brightness: 255, yOffset: -2 });
+            for (let i = 0; i < pixels.length; i++) pixels[i] = Math.max(pixels[i], txt[i]);
+            const filled = Math.round(Math.min(1, val / 0.8) * 15);
+            const limitIdx = Math.round((limit / 0.8) * 14);
+            for (let i = 0; i < 15; i++) {
+                const b = i < filled ? 255 : 48;
+                const red = isOver && i < filled;
+                setPix(5 + i, 15, i === limitIdx ? 190 : b, red);
+                setPix(5 + i, 16, i === limitIdx ? 190 : b, red);
+            }
+            if (isOver) {
+                const bang = GlyphMatrix.renderTextPixels('!', { size, brightness: 255, yOffset: 8 });
+                for (let i = 0; i < bang.length; i++) {
+                    if (bang[i] > 0) {
+                        pixels[i] = bang[i];
+                        accentMask[i] = true;
+                    }
+                }
+            }
+        } else if (glyphPreviewMode === 2) {
+            for (let x = 10; x <= 14; x++) {
+                setPix(x, 4, 220);
+                for (let y = 5; y <= 9; y++) setPix(x, y, 160);
+            }
+            for (let y = 6; y <= 8; y++) setPix(15, y, 160);
+            const txt = GlyphMatrix.renderTextPixels(`+${payload.monthly_count || 0}`, { size, brightness: 255, yOffset: 3 });
+            for (let i = 0; i < pixels.length; i++) pixels[i] = Math.max(pixels[i], txt[i]);
+        } else {
+            for (let x = 7; x <= 15; x++) { setPix(x, 6, 255); setPix(x, 7, 255); }
+            for (const x of [8, 9, 12, 13]) setPix(x, 5, 230);
+            for (let y = 8; y <= 18; y++) {
+                for (let x = 7; x <= 15; x++) {
+                    const hl = (x === 9 || x === 13) && y >= 10 && y <= 16;
+                    setPix(x, y, hl ? 80 : 200);
+                }
+            }
+            for (let x = 16; x <= 18; x++) { setPix(x, 10, 200); setPix(x, 15, 200); }
+            for (let y = 10; y <= 15; y++) setPix(18, y, 200);
+        }
+
+        const gridOrigin = 26;
+        const step = (w - gridOrigin * 2) / (size - 1);
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const dx = x - 12;
+                const dy = y - 12;
+                if (dx * dx + dy * dy > 12.5 * 12.5) continue;
+                const px = gridOrigin + x * step;
+                const py = gridOrigin + y * step;
+                const idx = y * size + x;
+                const val = pixels[idx];
+                if (val <= 0) {
+                    ctx.beginPath();
+                    ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+                    ctx.fill();
+                } else {
+                    const alpha = Math.max(0.25, val / 255);
+                    const rgb = accentMask[idx] ? '255, 48, 48' : '255, 255, 255';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${rgb}, ${alpha * 0.25})`;
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${rgb}, ${alpha})`;
+                    ctx.fill();
+                }
+            }
+        }
+
+        for (let m = 0; m < 4; m++) {
+            const mx = cx + (m - 1.5) * 10;
+            const my = h - 14;
+            ctx.beginPath();
+            ctx.arc(mx, my, m === glyphPreviewMode ? 2.6 : 1.7, 0, Math.PI * 2);
+            ctx.fillStyle = m === glyphPreviewMode ? '#FF3030' : 'rgba(255, 255, 255, 0.28)';
+            ctx.fill();
+        }
+    };
+
     const refreshWidgetPreview = () => {
         const previewEl = container.querySelector('#beerdex-widget-preview');
         if (!previewEl) return;
@@ -1690,6 +1834,13 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
         bacUnit.textContent = payload.bac_unit || 'g/L';
         bacGroup.appendChild(bacUnit);
 
+        if (payload.peak_bac_value) {
+            const peakBadge = document.createElement('span');
+            peakBadge.className = 'w-peak-badge';
+            peakBadge.textContent = `▲ ${payload.peak_label || 'Pic'} ${payload.peak_bac_value}${payload.peak_bac_time ? ` · ${payload.peak_bac_time}` : ''}`;
+            bacGroup.appendChild(peakBadge);
+        }
+
         heroRow.appendChild(bacGroup);
 
         const timeEl = document.createElement('span');
@@ -1732,6 +1883,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
 
         inner.appendChild(footer);
         previewEl.appendChild(inner);
+        drawGlyphPreviewDial(payload, style);
     };
 
     refreshWidgetPreview();
@@ -2189,6 +2341,29 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
     }
 
     const previewStage = container.querySelector('#widget-preview-stage');
+    const cardPreviewEl = container.querySelector('#beerdex-widget-preview');
+    const glyphPreviewWrap = container.querySelector('#beerdex-glyph-widget-preview-wrap');
+    const glyphPreviewCanvas = container.querySelector('#beerdex-glyph-preview-canvas');
+
+    container.querySelectorAll('.widget-preview-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const mode = btn.dataset.previewMode || 'card';
+            container.querySelectorAll('.widget-preview-mode-btn').forEach(b => {
+                b.classList.toggle('is-active', b.dataset.previewMode === mode);
+            });
+            if (cardPreviewEl) cardPreviewEl.style.display = mode === 'card' ? 'block' : 'none';
+            if (glyphPreviewWrap) glyphPreviewWrap.style.display = mode === 'glyph' ? 'flex' : 'none';
+            refreshWidgetPreview();
+        });
+    });
+
+    if (glyphPreviewCanvas) {
+        glyphPreviewCanvas.addEventListener('click', () => {
+            glyphPreviewMode = (glyphPreviewMode + 1) % 4;
+            refreshWidgetPreview();
+        });
+    }
+
     container.querySelectorAll('.widget-wall-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const wall = btn.dataset.wall || 'vivid';

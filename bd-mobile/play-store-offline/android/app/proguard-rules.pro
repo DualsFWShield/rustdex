@@ -31,4 +31,5 @@
     @com.getcapacitor.PluginMethod <methods>;
 }
 -keep class be.beerdex.app.**.BeerdexWidgetProvider { *; }
+-keep class be.beerdex.app.**.BeerdexGlyphWidgetProvider { *; }
 -keep class * extends android.app.Service { *; }
