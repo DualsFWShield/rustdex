@@ -109,7 +109,6 @@ export async function isSupported() {
     try {
         const plugin = getPlugin();
         if (!plugin || typeof plugin.isSupported !== 'function') {
-            _supportedCache = false;
             return false;
         }
         const res = await plugin.isSupported();
@@ -120,7 +119,6 @@ export async function isSupported() {
         }
         return _supportedCache;
     } catch {
-        _supportedCache = false;
         return false;
     }
 }

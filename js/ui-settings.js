@@ -640,6 +640,46 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                 </div>
             </div>
         </div>
+
+        <div id="glyph-matrix-settings-row" class="setting-row setting-row--stack" style="display:none;" data-glyph-supported="false" data-keywords="nothing glyph matrix led 25x25 matrice phone 3 chope bac alcoolemie">
+            <div class="setting-subitem">
+                <div class="setting-info">
+                    <span class="setting-title" data-i18n="settings_glyph_title">${i18n.t('settings_glyph_title')}</span>
+                    <span class="setting-desc" data-i18n="settings_glyph_desc">${i18n.t('settings_glyph_desc')}</span>
+                </div>
+                <div class="setting-action">
+                    <label class="switch">
+                        <input type="checkbox" class="toggle-switch" id="toggle-feat-glyph-matrix" ${GlyphMatrix.isEnabled() ? 'checked' : ''}>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="glyph-matrix-subpanel" class="setting-sublist" style="display:${GlyphMatrix.isEnabled() ? 'flex' : 'none'};">
+                <div class="setting-subitem">
+                    <div class="setting-info">
+                        <span class="setting-desc" data-i18n="settings_glyph_after_drink_label">${i18n.t('settings_glyph_after_drink_label')}</span>
+                    </div>
+                    <div class="setting-action">
+                        <select id="select-glyph-after-drink" class="form-select">
+                            <option value="pour_and_bac" ${GlyphMatrix.getAfterDrinkMode() === 'pour_and_bac' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_bac">${i18n.t('settings_glyph_mode_pour_bac')}</option>
+                            <option value="pour_and_monthly" ${GlyphMatrix.getAfterDrinkMode() === 'pour_and_monthly' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_monthly">${i18n.t('settings_glyph_mode_pour_monthly')}</option>
+                            <option value="dashboard" ${GlyphMatrix.getAfterDrinkMode() === 'dashboard' ? 'selected' : ''} data-i18n="settings_glyph_mode_dashboard">${i18n.t('settings_glyph_mode_dashboard')}</option>
+                            <option value="pour_only" ${GlyphMatrix.getAfterDrinkMode() === 'pour_only' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_only">${i18n.t('settings_glyph_mode_pour_only')}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-btn-row">
+                    <button type="button" id="btn-glyph-test-pour" class="setting-btn">🍺 <span data-i18n="settings_glyph_btn_test">${i18n.t('settings_glyph_btn_test')}</span></button>
+                    <button type="button" id="btn-glyph-test-bac" class="setting-btn">🩸 <span data-i18n="settings_glyph_btn_bac">${i18n.t('settings_glyph_btn_bac')}</span></button>
+                    <button type="button" id="btn-glyph-test-monthly" class="setting-btn">📊 <span data-i18n="settings_glyph_btn_monthly">${i18n.t('settings_glyph_btn_monthly')}</span></button>
+                    <button type="button" id="btn-glyph-test-dashboard" class="setting-btn">✨ <span data-i18n="settings_glyph_btn_dashboard">${i18n.t('settings_glyph_btn_dashboard')}</span></button>
+                </div>
+
+                <button type="button" id="btn-glyph-open-manager" class="setting-btn">⚙️ <span data-i18n="settings_glyph_btn_manager">${i18n.t('settings_glyph_btn_manager')}</span></button>
+            </div>
+        </div>
     `;
 
     const perfHtml = `
@@ -1288,46 +1328,6 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                     <input type="checkbox" class="toggle-switch" id="toggle-feat-reminders" ${Storage.getPreference('feat_reminders_enabled', true) ? 'checked' : ''}>
                     <span class="slider round"></span>
                 </label>
-            </div>
-        </div>
-
-        <div id="glyph-matrix-settings-row" class="setting-row setting-row--stack" style="display:none;" data-glyph-supported="false" data-keywords="nothing glyph matrix led 25x25 matrice phone 3 chope bac alcoolemie">
-            <div class="setting-subitem">
-                <div class="setting-info">
-                    <span class="setting-title" data-i18n="settings_glyph_title">${i18n.t('settings_glyph_title')}</span>
-                    <span class="setting-desc" data-i18n="settings_glyph_desc">${i18n.t('settings_glyph_desc')}</span>
-                </div>
-                <div class="setting-action">
-                    <label class="switch">
-                        <input type="checkbox" class="toggle-switch" id="toggle-feat-glyph-matrix" ${GlyphMatrix.isEnabled() ? 'checked' : ''}>
-                        <span class="slider round"></span>
-                    </label>
-                </div>
-            </div>
-
-            <div id="glyph-matrix-subpanel" class="setting-sublist" style="display:${GlyphMatrix.isEnabled() ? 'flex' : 'none'};">
-                <div class="setting-subitem">
-                    <div class="setting-info">
-                        <span class="setting-desc" data-i18n="settings_glyph_after_drink_label">${i18n.t('settings_glyph_after_drink_label')}</span>
-                    </div>
-                    <div class="setting-action">
-                        <select id="select-glyph-after-drink" class="form-select">
-                            <option value="pour_and_bac" ${GlyphMatrix.getAfterDrinkMode() === 'pour_and_bac' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_bac">${i18n.t('settings_glyph_mode_pour_bac')}</option>
-                            <option value="pour_and_monthly" ${GlyphMatrix.getAfterDrinkMode() === 'pour_and_monthly' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_monthly">${i18n.t('settings_glyph_mode_pour_monthly')}</option>
-                            <option value="dashboard" ${GlyphMatrix.getAfterDrinkMode() === 'dashboard' ? 'selected' : ''} data-i18n="settings_glyph_mode_dashboard">${i18n.t('settings_glyph_mode_dashboard')}</option>
-                            <option value="pour_only" ${GlyphMatrix.getAfterDrinkMode() === 'pour_only' ? 'selected' : ''} data-i18n="settings_glyph_mode_pour_only">${i18n.t('settings_glyph_mode_pour_only')}</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="settings-btn-row">
-                    <button type="button" id="btn-glyph-test-pour" class="setting-btn">🍺 <span data-i18n="settings_glyph_btn_test">${i18n.t('settings_glyph_btn_test')}</span></button>
-                    <button type="button" id="btn-glyph-test-bac" class="setting-btn">🩸 <span data-i18n="settings_glyph_btn_bac">${i18n.t('settings_glyph_btn_bac')}</span></button>
-                    <button type="button" id="btn-glyph-test-monthly" class="setting-btn">📊 <span data-i18n="settings_glyph_btn_monthly">${i18n.t('settings_glyph_btn_monthly')}</span></button>
-                    <button type="button" id="btn-glyph-test-dashboard" class="setting-btn">✨ <span data-i18n="settings_glyph_btn_dashboard">${i18n.t('settings_glyph_btn_dashboard')}</span></button>
-                </div>
-
-                <button type="button" id="btn-glyph-open-manager" class="setting-btn">⚙️ <span data-i18n="settings_glyph_btn_manager">${i18n.t('settings_glyph_btn_manager')}</span></button>
             </div>
         </div>
     `;

@@ -164,4 +164,18 @@ describe('💡 Glyph Matrix — Nothing Phone (3) 25x25 LED Controller', () => {
         };
         expect(await GlyphMatrix.openToysManager()).toBe(true);
     });
+
+    it('isSupported() — does not permanently cache false when Capacitor plugin is attached later', async () => {
+        expect(await GlyphMatrix.isSupported()).toBe(false);
+
+        window.Capacitor = {
+            Plugins: {
+                GlyphMatrix: {
+                    isSupported: async () => ({ supported: true, matrixSize: 25 })
+                }
+            }
+        };
+
+        expect(await GlyphMatrix.isSupported()).toBe(true);
+    });
 });

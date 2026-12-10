@@ -25,5 +25,10 @@
 # Keep Nothing Glyph Matrix SDK (accessed reflectively by GlyphMatrixPlugin)
 -keep class com.nothing.ketchum.** { *; }
 -dontwarn com.nothing.ketchum.**
+-keep class com.nothing.thirdparty.** { *; }
+-dontwarn com.nothing.thirdparty.**
+-keepclassmembers class * extends com.getcapacitor.Plugin {
+    @com.getcapacitor.PluginMethod <methods>;
+}
 -keep class be.beerdex.app.**.BeerdexWidgetProvider { *; }
 -keep class * extends android.app.Service { *; }

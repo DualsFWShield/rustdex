@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -31,11 +32,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @CapacitorPlugin(name = "GlyphMatrix")
 public class GlyphMatrixPlugin extends Plugin {
 
+    private static final String TAG = "GlyphMatrixPlugin";
     private static final String CLASS_MANAGER = "com.nothing.ketchum.GlyphMatrixManager";
     private static final String CLASS_CALLBACK = "com.nothing.ketchum.GlyphMatrixManager$Callback";
     private static final String CLASS_GLYPH = "com.nothing.ketchum.Glyph";
     private static final String CLASS_COMMON = "com.nothing.ketchum.Common";
     private static final int DEFAULT_MATRIX_SIZE = 25;
+    private static final int MAX_HARDWARE_BRIGHTNESS = 4095;
     private static final long INIT_TIMEOUT_MS = 2500L;
 
     private Object managerInstance = null;
@@ -43,16 +46,36 @@ public class GlyphMatrixPlugin extends Plugin {
     private volatile boolean serviceConnected = false;
     private volatile int matrixSize = DEFAULT_MATRIX_SIZE;
 
-    private boolean checkHardwareSupport() {
+    private static int toHardwareBrightness(int val) {
+        int clamped = Math.max(0, Math.min(255, val));
+        return (clamped * MAX_HARDWARE_BRIGHTNESS) / 255;
+    }
+
+    private boolean isSdkPresent() {
         try {
             Class.forName(CLASS_MANAGER);
+            return true;
         } catch (Throwable t) {
+            Log.w(TAG, "Nothing GlyphMatrix SDK class not found", t);
+            return false;
+        }
+    }
+
+    private boolean isNothingHardwareDevice() {
+        String manufacturer = Build.MANUFACTURER != null ? Build.MANUFACTURER.toLowerCase(Locale.ROOT) : "";
+        String brand = Build.BRAND != null ? Build.BRAND.toLowerCase(Locale.ROOT) : "";
+        return manufacturer.contains("nothing") || brand.contains("nothing");
+    }
+
+    private boolean checkHardwareSupport() {
+        if (Build.VERSION.SDK_INT < 33) {
+            return false;
+        }
+        if (!isSdkPresent()) {
             return false;
         }
 
-        String manufacturer = Build.MANUFACTURER != null ? Build.MANUFACTURER.toLowerCase(Locale.ROOT) : "";
-        String brand = Build.BRAND != null ? Build.BRAND.toLowerCase(Locale.ROOT) : "";
-        boolean isNothingDevice = manufacturer.contains("nothing") || brand.contains("nothing");
+        boolean isNothingDevice = isNothingHardwareDevice();
         if (!isNothingDevice) {
             return false;
         }
@@ -64,11 +87,19 @@ public class GlyphMatrixPlugin extends Plugin {
             matrixSize = DEFAULT_MATRIX_SIZE;
         }
 
-        if (invokeCommonBoolean("is23112") || invokeCommonBoolean("is25111p") || detectedLen > 0) {
-            return true;
-        }
+        String modelUpper = Build.MODEL != null ? Build.MODEL.toUpperCase(Locale.ROOT) : "";
+        boolean isSupportedModel = modelUpper.contains("A024")
+            || modelUpper.contains("A069P")
+            || invokeCommonBoolean("is23112")
+            || invokeCommonBoolean("is25111p")
+            || detectedLen > 0
+            || hasNothingPackage("com.nothing.thirdparty")
+            || hasNothingPackage("com.nothing.glyph");
 
-        return hasNothingPackage("com.nothing.thirdparty") || hasNothingPackage("com.nothing.glyph");
+        Log.d(TAG, "checkHardwareSupport=" + isSupportedModel
+            + " model=" + Build.MODEL
+            + " matrixSize=" + matrixSize);
+        return isSupportedModel;
     }
 
     private int readCommonMatrixLength() {
@@ -130,6 +161,10 @@ public class GlyphMatrixPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("supported", supported);
         ret.put("matrixSize", matrixSize);
+        ret.put("sdkPresent", isSdkPresent());
+        ret.put("isNothingDevice", isNothingHardwareDevice());
+        ret.put("model", Build.MODEL != null ? Build.MODEL : "");
+        ret.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "");
         call.resolve(ret);
     }
 
@@ -183,8 +218,10 @@ public class GlyphMatrixPlugin extends Plugin {
                         serviceConnected = true;
                         try {
                             Method registerMethod = managerCls.getMethod("register", String.class);
-                            registerMethod.invoke(managerInstance, resolveDeviceTarget());
-                        } catch (Throwable ignored) {
+                            Object regResult = registerMethod.invoke(managerInstance, resolveDeviceTarget());
+                            Log.d(TAG, "GlyphMatrixManager.register result=" + regResult);
+                        } catch (Throwable t) {
+                            Log.e(TAG, "GlyphMatrixManager.register failed", t);
                         }
                         if (resolved.compareAndSet(false, true)) {
                             JSObject ret = new JSObject();
@@ -221,6 +258,7 @@ public class GlyphMatrixPlugin extends Plugin {
             Method initMethod = managerCls.getMethod("init", callbackCls);
             initMethod.invoke(managerInstance, callbackProxy);
         } catch (Throwable t) {
+            Log.e(TAG, "GlyphMatrixPlugin.init failed", t);
             if (resolved.compareAndSet(false, true)) {
                 JSObject ret = new JSObject();
                 ret.put("initialized", false);
@@ -247,7 +285,7 @@ public class GlyphMatrixPlugin extends Plugin {
         for (int i = 0; i < len; i++) {
             try {
                 int val = pixels.getInt(i);
-                frame[i] = Math.max(0, Math.min(255, val));
+                frame[i] = toHardwareBrightness(val);
             } catch (Throwable ignored) {
                 frame[i] = 0;
             }
@@ -306,6 +344,7 @@ public class GlyphMatrixPlugin extends Plugin {
                 return true;
             }
         } catch (Throwable t) {
+            Log.e(TAG, "invokeSetFrame failed", t);
             return false;
         }
     }

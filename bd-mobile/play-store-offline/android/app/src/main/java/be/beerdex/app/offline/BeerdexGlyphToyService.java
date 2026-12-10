@@ -4,12 +4,17 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -28,12 +33,14 @@ import java.util.Locale;
  */
 public class BeerdexGlyphToyService extends Service {
 
+    private static final String TAG = "BeerdexGlyphToy";
     private static final String PREFS_NAME = "beerdex_widget";
     private static final String CLASS_MANAGER = "com.nothing.ketchum.GlyphMatrixManager";
     private static final String CLASS_CALLBACK = "com.nothing.ketchum.GlyphMatrixManager$Callback";
     private static final String CLASS_GLYPH = "com.nothing.ketchum.Glyph";
     private static final String CLASS_COMMON = "com.nothing.ketchum.Common";
     private static final String CLASS_TOY = "com.nothing.ketchum.GlyphToy";
+    private static final int MAX_HARDWARE_BRIGHTNESS = 4095;
 
     private static final int MODE_BAC = 0;
     private static final int MODE_MONTHLY = 1;
@@ -49,6 +56,8 @@ public class BeerdexGlyphToyService extends Service {
     private final String keyToyData = readToyString("MSG_GLYPH_TOY_DATA", "data");
     private final String eventChange = readToyString("EVENT_CHANGE", "change");
     private final String eventAod = readToyString("EVENT_AOD", "aod");
+    private final String eventActionDown = readToyString("EVENT_ACTION_DOWN", "action_down");
+    private final String eventActionUp = readToyString("EVENT_ACTION_UP", "action_up");
 
     private final Handler serviceHandler = new Handler(Looper.getMainLooper()) {
         @Override
@@ -57,8 +66,13 @@ public class BeerdexGlyphToyService extends Service {
                 Bundle bundle = msg.getData();
                 String event = bundle != null ? bundle.getString(keyToyData, "") : "";
                 if (eventChange.equals(event)) {
+                    triggerHaptic(VibrationEffect.EFFECT_HEAVY_CLICK, 35L);
                     currentMode = (currentMode + 1) % 3;
                     renderCurrentMode();
+                } else if (eventActionDown.equals(event)) {
+                    triggerHaptic(VibrationEffect.EFFECT_TICK, 15L);
+                } else if (eventActionUp.equals(event)) {
+                    Log.d(TAG, "Glyph Toy touch released");
                 } else if (eventAod.equals(event)) {
                     renderCurrentMode();
                 }
@@ -89,6 +103,9 @@ public class BeerdexGlyphToyService extends Service {
     }
 
     private void initGlyphManager() {
+        if (Build.VERSION.SDK_INT < 33) {
+            return;
+        }
         try {
             int detected = readCommonMatrixLength();
             if (detected >= 5 && detected <= 64) {
@@ -112,10 +129,13 @@ public class BeerdexGlyphToyService extends Service {
                         serviceConnected = true;
                         try {
                             Method registerMethod = managerCls.getMethod("register", String.class);
-                            registerMethod.invoke(managerInstance, resolveDeviceTarget());
-                        } catch (Throwable ignored) {
+                            Object regResult = registerMethod.invoke(managerInstance, resolveDeviceTarget());
+                            Log.d(TAG, "GlyphMatrixManager.register result=" + regResult);
+                        } catch (Throwable t) {
+                            Log.e(TAG, "GlyphMatrixManager.register failed", t);
                         }
                         renderCurrentMode();
+                        triggerHaptic(VibrationEffect.EFFECT_TICK, 12L);
                         return null;
                     } else if ("onServiceDisconnected".equals(name)) {
                         serviceConnected = false;
@@ -133,7 +153,34 @@ public class BeerdexGlyphToyService extends Service {
 
             Method initMethod = managerCls.getMethod("init", callbackCls);
             initMethod.invoke(managerInstance, callbackProxy);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Log.e(TAG, "initGlyphManager failed", t);
+        }
+    }
+
+    private void triggerHaptic(int predefinedEffect, long fallbackMs) {
+        try {
+            Vibrator vibrator = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                VibratorManager vm = (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                if (vm != null) {
+                    vibrator = vm.getDefaultVibrator();
+                }
+            } else {
+                vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            }
+            if (vibrator == null || !vibrator.hasVibrator()) {
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                vibrator.vibrate(VibrationEffect.createPredefined(predefinedEffect));
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(fallbackMs, VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                vibrator.vibrate(fallbackMs);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Haptic feedback failed", t);
         }
     }
 
@@ -273,7 +320,7 @@ public class BeerdexGlyphToyService extends Service {
 
         for (int i = 0; i < barW; i++) {
             int x = barX0 + i;
-            int brightness = i < filled ? 255 : 40;
+            int brightness = i < filled ? 255 : 55;
             if (i == limitIdx) brightness = 180;
             setPixel(frame, size, x, barY, brightness);
             setPixel(frame, size, x, barY + 1, brightness);
@@ -384,7 +431,8 @@ public class BeerdexGlyphToyService extends Service {
 
     private void setPixel(int[] frame, int size, int x, int y, int brightness) {
         if (x >= 0 && x < size && y >= 0 && y < size) {
-            frame[y * size + x] = Math.max(0, Math.min(255, brightness));
+            int clamped = Math.max(0, Math.min(255, brightness));
+            frame[y * size + x] = (clamped * MAX_HARDWARE_BRIGHTNESS) / 255;
         }
     }
 
@@ -413,7 +461,8 @@ public class BeerdexGlyphToyService extends Service {
                 Method m2 = cls.getMethod("setAppMatrixFrame", int[].class);
                 m2.invoke(managerInstance, new Object[]{frame});
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Log.e(TAG, "pushFrame failed", t);
         }
     }
 
