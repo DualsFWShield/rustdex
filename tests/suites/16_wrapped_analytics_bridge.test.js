@@ -447,4 +447,33 @@ describe('📊 Télémétrie & Wrapped — Diagnostics, Logs, Analytics & Passer
         }
     });
 
+    // ── 15. Widget Bridge : Ordre & visibilité OTA des modes Glyph ──
+    it('WidgetBridge — valide, persiste et expose glyph_modes (ordre, filtrage, déduplication, fallback)', () => {
+        expect(WidgetBridge.VALID_GLYPH_MODES).toEqual(['bac', 'peak', 'monthly', 'mug']);
+
+        WidgetBridge.saveWidgetSettings(WidgetBridge.WIDGET_DEFAULTS);
+        expect(WidgetBridge.getWidgetSettings().glyphModes).toEqual(['bac', 'peak', 'monthly', 'mug']);
+
+        // Reorder + hide + deduplicate + drop unknown
+        const customOrder = WidgetBridge.saveWidgetSettings({
+            glyphModes: ['monthly', 'bac', 'monthly', 'invalid_mode', 'mug']
+        });
+        expect(customOrder.glyphModes).toEqual(['monthly', 'bac', 'mug']);
+        expect(WidgetBridge.getWidgetSettings().glyphModes).toEqual(['monthly', 'bac', 'mug']);
+        expect(WidgetBridge.buildWidgetPayload().glyph_modes).toEqual(['monthly', 'bac', 'mug']);
+
+        // Empty array falls back to all valid modes
+        const fallback = WidgetBridge.saveWidgetSettings({ glyphModes: [] });
+        expect(fallback.glyphModes).toEqual(['bac', 'peak', 'monthly', 'mug']);
+
+        // Style override in buildWidgetPayload
+        const overridden = WidgetBridge.buildWidgetPayload({
+            styleSettings: { glyphModes: ['peak', 'bac'] }
+        });
+        expect(overridden.glyph_modes).toEqual(['peak', 'bac']);
+
+        // Restore defaults
+        WidgetBridge.saveWidgetSettings(WidgetBridge.WIDGET_DEFAULTS);
+    });
+
 });

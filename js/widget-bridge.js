@@ -13,6 +13,7 @@ import { i18n } from './i18n.js';
 const WIDGET_GROUP = 'beerdex_widget';
 const VALID_CARD_STYLES = ['default', 'glass', 'nothing', 'flat', 'neon'];
 const VALID_CARD_RADII = ['sharp', 'default', 'round'];
+export const VALID_GLYPH_MODES = ['bac', 'peak', 'monthly', 'mug'];
 
 export const WIDGET_DEFAULTS = {
     syncTheme: true,
@@ -20,7 +21,8 @@ export const WIDGET_DEFAULTS = {
     cardStyle: 'default',
     cardRadius: 'default',
     transparent: false,
-    bgOpacity: 0
+    bgOpacity: 0,
+    glyphModes: [...VALID_GLYPH_MODES]
 };
 
 export const WIDGET_MUSEUM_COLORS = {
@@ -88,6 +90,19 @@ function clampBgOpacity(value) {
     return Math.round(clamped / 5) * 5;
 }
 
+export function normalizeGlyphModes(raw) {
+    if (!Array.isArray(raw)) return [...VALID_GLYPH_MODES];
+    const seen = new Set();
+    const out = [];
+    for (const item of raw) {
+        if (typeof item === 'string' && VALID_GLYPH_MODES.includes(item) && !seen.has(item)) {
+            seen.add(item);
+            out.push(item);
+        }
+    }
+    return out.length > 0 ? out : [...VALID_GLYPH_MODES];
+}
+
 function normalizeWidgetSettings(raw) {
     return {
         syncTheme: raw.syncTheme === undefined ? WIDGET_DEFAULTS.syncTheme : Boolean(raw.syncTheme),
@@ -95,7 +110,8 @@ function normalizeWidgetSettings(raw) {
         cardStyle: normalizeCardStyle(raw.cardStyle),
         cardRadius: normalizeCardRadius(raw.cardRadius),
         transparent: raw.transparent === undefined ? WIDGET_DEFAULTS.transparent : Boolean(raw.transparent),
-        bgOpacity: clampBgOpacity(raw.bgOpacity)
+        bgOpacity: clampBgOpacity(raw.bgOpacity),
+        glyphModes: normalizeGlyphModes(raw.glyphModes)
     };
 }
 
@@ -109,7 +125,8 @@ export function getWidgetSettings() {
         cardStyle: Storage.getPreference('widget_card_style', WIDGET_DEFAULTS.cardStyle),
         cardRadius: Storage.getPreference('widget_card_radius', WIDGET_DEFAULTS.cardRadius),
         transparent: Storage.getPreference('widget_transparent', WIDGET_DEFAULTS.transparent),
-        bgOpacity: Storage.getPreference('widget_bg_opacity', WIDGET_DEFAULTS.bgOpacity)
+        bgOpacity: Storage.getPreference('widget_bg_opacity', WIDGET_DEFAULTS.bgOpacity),
+        glyphModes: Storage.getPreference('widget_glyph_modes', WIDGET_DEFAULTS.glyphModes)
     });
 }
 
@@ -126,6 +143,7 @@ export function saveWidgetSettings(partial = {}) {
     Storage.savePreference('widget_card_radius', next.cardRadius);
     Storage.savePreference('widget_transparent', next.transparent);
     Storage.savePreference('widget_bg_opacity', next.bgOpacity);
+    Storage.savePreference('widget_glyph_modes', next.glyphModes);
 
     updateWidgetData().catch(() => {});
     return next;
@@ -429,6 +447,7 @@ function computeSessionPeak(curve, nowMs) {
 export function buildWidgetPayload(options = {}) {
     const now = options.now instanceof Date ? options.now : new Date();
     const style = resolveWidgetStyle(options.styleSettings || null);
+    const glyphModes = normalizeGlyphModes(options.styleSettings?.glyphModes ?? getWidgetSettings().glyphModes);
     const bacEnabled = Boolean(Storage.getPreference('bac_enabled', true));
     const peakLabel = tTemplate('widget_peak_label', 'Pic');
 
@@ -491,6 +510,7 @@ export function buildWidgetPayload(options = {}) {
         header_label: style.card_style === 'nothing' ? 'BEERDEX // BAC' : 'BEERDEX',
         last_update: now.toISOString(),
         last_update_time: `${hh}:${mm}`,
+        glyph_modes: glyphModes,
         style,
         live
     };

@@ -11,6 +11,7 @@ import * as BAC from './bac.js';
 import * as Theme from './theme.js';
 import * as GlyphMatrix from './glyph-matrix.js';
 import {
+    VALID_GLYPH_MODES,
     getWidgetSettings,
     saveWidgetSettings,
     resolveWidgetStyle,
@@ -645,6 +646,14 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                         <input type="range" id="range-widget-opacity" class="widget-opacity-slider" min="0" max="75" step="5" value="${widgetSettings.bgOpacity}">
                         <span id="widget-opacity-val" class="widget-opacity-badge">${widgetSettings.bgOpacity === 0 ? i18n.t('widget_opacity_total') : `${widgetSettings.bgOpacity}%`}</span>
                     </div>
+                </div>
+
+                <div id="glyph-modes-order-block" class="glyph-modes-order-block">
+                    <div class="setting-info">
+                        <span class="setting-title" data-i18n="widget_glyph_order_title">${i18n.t('widget_glyph_order_title')}</span>
+                        <span class="setting-desc" data-i18n="widget_glyph_order_desc">${i18n.t('widget_glyph_order_desc')}</span>
+                    </div>
+                    <div id="glyph-modes-order-list" class="glyph-modes-order-list"></div>
                 </div>
             </div>
         </div>
@@ -1658,11 +1667,16 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
         const bacNum = Math.max(0, parseFloat(payload.bac_value) || 0);
         const peakNum = Math.max(0, parseFloat(payload.peak_bac_value) || 0);
         const limit = 0.5;
+        const activeModes = Array.isArray(payload.glyph_modes) && payload.glyph_modes.length > 0
+            ? payload.glyph_modes
+            : VALID_GLYPH_MODES;
+        const safeIdx = ((glyphPreviewMode % activeModes.length) + activeModes.length) % activeModes.length;
+        const activeMode = activeModes[safeIdx];
 
-        if (glyphPreviewMode === 0 || glyphPreviewMode === 1) {
-            const val = glyphPreviewMode === 1 ? peakNum : bacNum;
+        if (activeMode === 'bac' || activeMode === 'peak') {
+            const val = activeMode === 'peak' ? peakNum : bacNum;
             const isOver = val >= limit;
-            if (glyphPreviewMode === 1) {
+            if (activeMode === 'peak') {
                 setPix(12, 2, 255, isOver);
                 setPix(11, 3, 255, isOver); setPix(12, 3, 255, isOver); setPix(13, 3, 255, isOver);
                 for (let x = 10; x <= 14; x++) setPix(x, 4, 255, isOver);
@@ -1686,7 +1700,7 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
                     }
                 }
             }
-        } else if (glyphPreviewMode === 2) {
+        } else if (activeMode === 'monthly') {
             for (let x = 10; x <= 14; x++) {
                 setPix(x, 4, 220);
                 for (let y = 5; y <= 9; y++) setPix(x, y, 160);
@@ -1738,13 +1752,15 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
             }
         }
 
-        for (let m = 0; m < 4; m++) {
-            const mx = cx + (m - 1.5) * 10;
-            const my = h - 14;
-            ctx.beginPath();
-            ctx.arc(mx, my, m === glyphPreviewMode ? 2.6 : 1.7, 0, Math.PI * 2);
-            ctx.fillStyle = m === glyphPreviewMode ? '#FF3030' : 'rgba(255, 255, 255, 0.28)';
-            ctx.fill();
+        if (activeModes.length > 1) {
+            for (let m = 0; m < activeModes.length; m++) {
+                const mx = cx + (m - (activeModes.length - 1) / 2) * 10;
+                const my = h - 14;
+                ctx.beginPath();
+                ctx.arc(mx, my, m === safeIdx ? 2.6 : 1.7, 0, Math.PI * 2);
+                ctx.fillStyle = m === safeIdx ? '#FF3030' : 'rgba(255, 255, 255, 0.28)';
+                ctx.fill();
+            }
         }
     };
 
@@ -2359,10 +2375,83 @@ export function renderSettings(allBeers, userData, container, isDiscovery = fals
 
     if (glyphPreviewCanvas) {
         glyphPreviewCanvas.addEventListener('click', () => {
-            glyphPreviewMode = (glyphPreviewMode + 1) % 4;
+            const count = Math.max(1, getWidgetSettings().glyphModes.length);
+            glyphPreviewMode = (glyphPreviewMode + 1) % count;
             refreshWidgetPreview();
         });
     }
+
+    const renderGlyphModesOrderList = () => {
+        const listEl = container.querySelector('#glyph-modes-order-list');
+        if (!listEl) return;
+
+        const activeModes = getWidgetSettings().glyphModes;
+        const inactiveModes = VALID_GLYPH_MODES.filter(m => !activeModes.includes(m));
+        const orderedAll = [...activeModes, ...inactiveModes];
+
+        listEl.innerHTML = orderedAll.map((mode) => {
+            const activeIdx = activeModes.indexOf(mode);
+            const isEnabled = activeIdx !== -1;
+            const label = i18n.t(`widget_glyph_mode_${mode}`) || mode;
+            const upDisabled = !isEnabled || activeIdx === 0 ? 'disabled' : '';
+            const downDisabled = !isEnabled || activeIdx === activeModes.length - 1 ? 'disabled' : '';
+            return `
+                <div class="glyph-mode-order-item${isEnabled ? '' : ' is-disabled'}" data-mode="${mode}">
+                    <label class="glyph-mode-toggle">
+                        <input type="checkbox" class="glyph-mode-check" data-mode="${mode}" ${isEnabled ? 'checked' : ''}>
+                        <span>${label}</span>
+                    </label>
+                    <div class="glyph-mode-order-actions">
+                        <button type="button" class="setting-btn glyph-mode-up" data-mode="${mode}" aria-label="Monter" ${upDisabled}>↑</button>
+                        <button type="button" class="setting-btn glyph-mode-down" data-mode="${mode}" aria-label="Descendre" ${downDisabled}>↓</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        listEl.querySelectorAll('.glyph-mode-check').forEach((chk) => {
+            chk.addEventListener('change', (e) => {
+                const mode = e.currentTarget.dataset.mode;
+                const current = getWidgetSettings().glyphModes;
+                if (!e.currentTarget.checked) {
+                    if (current.length <= 1) {
+                        e.currentTarget.checked = true;
+                        showToast(i18n.t('widget_glyph_order_min_one'), 'warning');
+                        return;
+                    }
+                    const nextModes = current.filter(m => m !== mode);
+                    saveWidgetSettings({ glyphModes: nextModes });
+                } else if (!current.includes(mode)) {
+                    saveWidgetSettings({ glyphModes: [...current, mode] });
+                }
+                glyphPreviewMode = 0;
+                renderGlyphModesOrderList();
+                refreshWidgetPreview();
+                showToast(i18n.t('widget_toast_updated'));
+            });
+        });
+
+        const moveMode = (mode, delta) => {
+            const current = [...getWidgetSettings().glyphModes];
+            const idx = current.indexOf(mode);
+            const targetIdx = idx + delta;
+            if (idx === -1 || targetIdx < 0 || targetIdx >= current.length) return;
+            [current[idx], current[targetIdx]] = [current[targetIdx], current[idx]];
+            saveWidgetSettings({ glyphModes: current });
+            renderGlyphModesOrderList();
+            refreshWidgetPreview();
+            showToast(i18n.t('widget_toast_updated'));
+        };
+
+        listEl.querySelectorAll('.glyph-mode-up').forEach((btn) => {
+            btn.addEventListener('click', (e) => moveMode(e.currentTarget.dataset.mode, -1));
+        });
+        listEl.querySelectorAll('.glyph-mode-down').forEach((btn) => {
+            btn.addEventListener('click', (e) => moveMode(e.currentTarget.dataset.mode, 1));
+        });
+    };
+
+    renderGlyphModesOrderList();
 
     container.querySelectorAll('.widget-wall-btn').forEach(btn => {
         btn.addEventListener('click', () => {

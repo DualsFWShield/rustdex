@@ -51,11 +51,11 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
         private const val MAX_BITMAP_SIZE_PX = 840
         private const val DEFAULT_BITMAP_SIZE_PX = 720
 
-        private const val MODE_BAC = 0
-        private const val MODE_PEAK = 1
-        private const val MODE_MONTHLY = 2
-        private const val MODE_MUG = 3
-        private const val MODE_COUNT = 4
+        private const val MODE_BAC = "bac"
+        private const val MODE_PEAK = "peak"
+        private const val MODE_MONTHLY = "monthly"
+        private const val MODE_MUG = "mug"
+        private val DEFAULT_MODES = listOf(MODE_BAC, MODE_PEAK, MODE_MONTHLY, MODE_MUG)
 
         fun updateAllWidgets(context: Context) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
@@ -88,8 +88,9 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
                 )
                 if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    val cur = prefs.getInt(PREF_MODE_PREFIX + appWidgetId, MODE_BAC)
-                    val next = (cur + 1) % MODE_COUNT
+                    val modes = parseGlyphModes(parseWidgetJson(prefs))
+                    val cur = prefs.getInt(PREF_MODE_PREFIX + appWidgetId, 0)
+                    val next = ((cur + 1) % modes.size + modes.size) % modes.size
                     prefs.edit().putInt(PREF_MODE_PREFIX + appWidgetId, next).apply()
                     triggerTapHaptic(context)
                     updateWidget(context, AppWidgetManager.getInstance(context), appWidgetId, null)
@@ -161,12 +162,8 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
             } else {
                 DEFAULT_BITMAP_SIZE_PX
             }
-            val jsonStr = prefs.getString("widget_data_json", "") ?: ""
-            val json = try {
-                if (jsonStr.isNotEmpty()) JSONObject(jsonStr) else null
-            } catch (_: Exception) {
-                null
-            }
+            val json = parseWidgetJson(prefs)
+            val modes = parseGlyphModes(json)
 
             val styleObj = json?.optJSONObject("style")
             val transparent = styleObj?.optBoolean("transparent", false) ?: false
@@ -181,13 +178,15 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
                 ?: prefs.getString("monthly_count", "0")
                 ?: "0"
 
-            val mode = (prefs.getInt(PREF_MODE_PREFIX + appWidgetId, MODE_BAC)) % MODE_COUNT
+            val rawIdx = prefs.getInt(PREF_MODE_PREFIX + appWidgetId, 0)
+            val modeIdx = ((rawIdx % modes.size) + modes.size) % modes.size
+            val activeMode = modes[modeIdx]
 
             val pixels = IntArray(MATRIX_SIZE * MATRIX_SIZE)
             val accentMask = BooleanArray(MATRIX_SIZE * MATRIX_SIZE)
             var isAlertState = false
 
-            when (mode) {
+            when (activeMode) {
                 MODE_BAC -> {
                     renderBacFrame(pixels, accentMask, MATRIX_SIZE, live.bac, live.limit)
                     isAlertState = live.bac >= live.limit
@@ -208,7 +207,8 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
             val dialBitmap = renderDialBitmap(
                 pixels = pixels,
                 accentMask = accentMask,
-                mode = mode,
+                modeIndex = modeIdx,
+                modeCount = modes.size,
                 transparent = transparent,
                 bgOpacity = bgOpacity,
                 isAlertState = isAlertState,
@@ -529,10 +529,33 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    private fun parseWidgetJson(prefs: SharedPreferences): JSONObject? {
+        val jsonStr = prefs.getString("widget_data_json", "") ?: ""
+        return try {
+            if (jsonStr.isNotEmpty()) JSONObject(jsonStr) else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun parseGlyphModes(json: JSONObject?): List<String> {
+        val arr = json?.optJSONArray("glyph_modes") ?: return DEFAULT_MODES
+        if (arr.length() == 0) return DEFAULT_MODES
+        val modes = mutableListOf<String>()
+        for (i in 0 until arr.length()) {
+            val m = arr.optString(i, "")
+            if ((m == MODE_BAC || m == MODE_PEAK || m == MODE_MONTHLY || m == MODE_MUG) && !modes.contains(m)) {
+                modes.add(m)
+            }
+        }
+        return if (modes.isEmpty()) DEFAULT_MODES else modes
+    }
+
     private fun renderDialBitmap(
         pixels: IntArray,
         accentMask: BooleanArray,
-        mode: Int,
+        modeIndex: Int,
+        modeCount: Int,
         transparent: Boolean,
         bgOpacity: Int,
         isAlertState: Boolean,
@@ -608,14 +631,17 @@ class BeerdexGlyphWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        // 4 subtle mode indicator dots at bottom inner rim
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        for (m in 0 until MODE_COUNT) {
-            val mx = cx + (m - 1.5f) * (12f * s)
-            val my = sizePx - (18f * s)
-            val active = (m == mode)
-            dotPaint.color = if (active) Color.parseColor("#FF3030") else Color.argb(75, 255, 255, 255)
-            canvas.drawCircle(mx, my, if (active) 3.0f * s else 1.8f * s, dotPaint)
+        // Subtle mode indicator dots at bottom inner rim
+        if (modeCount > 1) {
+            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val halfSpan = (modeCount - 1) / 2f
+            for (m in 0 until modeCount) {
+                val mx = cx + (m - halfSpan) * (12f * s)
+                val my = sizePx - (18f * s)
+                val active = (m == modeIndex)
+                dotPaint.color = if (active) Color.parseColor("#FF3030") else Color.argb(75, 255, 255, 255)
+                canvas.drawCircle(mx, my, if (active) 3.0f * s else 1.8f * s, dotPaint)
+            }
         }
 
         return bitmap

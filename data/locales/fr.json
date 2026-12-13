@@ -1582,5 +1582,12 @@
     "toast_glyph_off": "Glyph Matrix désactivée",
     "toast_glyph_test": "Animation envoyée sur la Glyph Matrix",
     "settings_glyph_btn_manager": "Gérer dans Nothing OS (Glyph Toys)",
-    "toast_glyph_manager_unavailable": "Ouvrez Paramètres → Glyph Interface → Glyph Toys"
+    "toast_glyph_manager_unavailable": "Ouvrez Paramètres → Glyph Interface → Glyph Toys",
+    "widget_glyph_order_title": "Ordre & écrans du Glyph (Toy & Widget rond)",
+    "widget_glyph_order_desc": "Réorganisez ou masquez les écrans affichés. Synchronisé automatiquement sans mettre à jour l'APK.",
+    "widget_glyph_mode_bac": "🩸 Alcoolémie actuelle (BAC)",
+    "widget_glyph_mode_peak": "▲ Pic d'alcoolémie",
+    "widget_glyph_mode_monthly": "📊 Bières ce mois-ci",
+    "widget_glyph_mode_mug": "🍺 Chope BeerDex",
+    "widget_glyph_order_min_one": "Au moins un écran doit rester actif"
 }

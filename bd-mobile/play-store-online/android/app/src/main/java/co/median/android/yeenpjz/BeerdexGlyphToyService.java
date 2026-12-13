@@ -22,6 +22,9 @@ import org.json.JSONObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -42,17 +45,19 @@ public class BeerdexGlyphToyService extends Service {
     private static final String CLASS_TOY = "com.nothing.ketchum.GlyphToy";
     private static final int MAX_HARDWARE_BRIGHTNESS = 4095;
 
-    private static final int MODE_BAC = 0;
-    private static final int MODE_PEAK = 1;
-    private static final int MODE_MONTHLY = 2;
-    private static final int MODE_MUG = 3;
-    private static final int MODE_COUNT = 4;
+    private static final String MODE_BAC = "bac";
+    private static final String MODE_PEAK = "peak";
+    private static final String MODE_MONTHLY = "monthly";
+    private static final String MODE_MUG = "mug";
+    private static final List<String> DEFAULT_MODES = Arrays.asList(
+        MODE_BAC, MODE_PEAK, MODE_MONTHLY, MODE_MUG
+    );
 
     private Object managerInstance = null;
     private Object callbackProxy = null;
     private volatile boolean serviceConnected = false;
     private volatile int matrixSize = 25;
-    private int currentMode = MODE_BAC;
+    private int currentModeIndex = 0;
 
     private final int msgGlyphToy = readToyInt("MSG_GLYPH_TOY", 1);
     private final String keyToyData = readToyString("MSG_GLYPH_TOY_DATA", "data");
@@ -69,7 +74,9 @@ public class BeerdexGlyphToyService extends Service {
                 String event = bundle != null ? bundle.getString(keyToyData, "") : "";
                 if (eventChange.equals(event)) {
                     triggerHaptic(VibrationEffect.EFFECT_HEAVY_CLICK, 35L);
-                    currentMode = (currentMode + 1) % MODE_COUNT;
+                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                    List<String> modes = parseGlyphModes(readWidgetJson(prefs));
+                    currentModeIndex = (currentModeIndex + 1) % modes.size();
                     renderCurrentMode();
                 } else if (eventActionDown.equals(event)) {
                     triggerHaptic(VibrationEffect.EFFECT_TICK, 15L);
@@ -204,6 +211,37 @@ public class BeerdexGlyphToyService extends Service {
         callbackProxy = null;
     }
 
+    private JSONObject readWidgetJson(SharedPreferences prefs) {
+        String jsonStr = prefs.getString("widget_data_json", "");
+        if (jsonStr == null || jsonStr.isEmpty()) {
+            return null;
+        }
+        try {
+            return new JSONObject(jsonStr);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private List<String> parseGlyphModes(JSONObject json) {
+        if (json == null) {
+            return DEFAULT_MODES;
+        }
+        JSONArray arr = json.optJSONArray("glyph_modes");
+        if (arr == null || arr.length() == 0) {
+            return DEFAULT_MODES;
+        }
+        List<String> modes = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            String m = arr.optString(i, "");
+            if ((MODE_BAC.equals(m) || MODE_PEAK.equals(m) || MODE_MONTHLY.equals(m) || MODE_MUG.equals(m))
+                && !modes.contains(m)) {
+                modes.add(m);
+            }
+        }
+        return modes.isEmpty() ? DEFAULT_MODES : modes;
+    }
+
     private void renderCurrentMode() {
         if (!serviceConnected || managerInstance == null) {
             return;
@@ -212,16 +250,13 @@ public class BeerdexGlyphToyService extends Service {
         int[] frame = new int[size * size];
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        String jsonStr = prefs.getString("widget_data_json", "");
-        JSONObject json = null;
-        try {
-            if (jsonStr != null && !jsonStr.isEmpty()) {
-                json = new JSONObject(jsonStr);
-            }
-        } catch (Throwable ignored) {
-        }
+        JSONObject json = readWidgetJson(prefs);
+        List<String> modes = parseGlyphModes(json);
+        int safeIdx = ((currentModeIndex % modes.size()) + modes.size()) % modes.size();
+        currentModeIndex = safeIdx;
+        String activeMode = modes.get(safeIdx);
 
-        if (currentMode == MODE_BAC || currentMode == MODE_PEAK) {
+        if (MODE_BAC.equals(activeMode) || MODE_PEAK.equals(activeMode)) {
             double limit = 0.5;
             if (json != null) {
                 JSONObject live = json.optJSONObject("live");
@@ -229,14 +264,14 @@ public class BeerdexGlyphToyService extends Service {
                     limit = live.optDouble("sanction_threshold", 0.5);
                 }
             }
-            if (currentMode == MODE_PEAK) {
+            if (MODE_PEAK.equals(activeMode)) {
                 double peakBac = extractSessionPeakBac(json, prefs);
                 renderPeakFrame(frame, size, peakBac, limit);
             } else {
                 double bac = extractLiveBac(json, prefs);
                 renderBacFrame(frame, size, bac, limit);
             }
-        } else if (currentMode == MODE_MONTHLY) {
+        } else if (MODE_MONTHLY.equals(activeMode)) {
             String countStr = json != null ? json.optString("monthly_count", "") : "";
             if (countStr.isEmpty()) {
                 countStr = prefs.getString("monthly_count", "0");

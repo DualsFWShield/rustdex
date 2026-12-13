@@ -7794,6 +7794,75 @@ body.reduced-motion *::after {
     text-align: center;
 }
 
+#settings-container .glyph-modes-order-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#settings-container .glyph-modes-order-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#settings-container .glyph-mode-order-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: opacity 0.15s ease;
+}
+
+#settings-container .glyph-mode-order-item.is-disabled {
+    opacity: 0.55;
+}
+
+#settings-container .glyph-mode-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+}
+
+#settings-container .glyph-mode-toggle input[type="checkbox"] {
+    accent-color: var(--accent-gold, #ffc000);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+#settings-container .glyph-mode-order-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+#settings-container .glyph-mode-up,
+#settings-container .glyph-mode-down {
+    min-width: 30px;
+    padding: 4px 8px;
+    font-size: 0.82rem;
+    line-height: 1.1;
+}
+
+#settings-container .glyph-mode-up:disabled,
+#settings-container .glyph-mode-down:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
 #settings-container .beerdex-widget-preview .w-timestamp {
     font-size: 0.72rem;
     font-weight: 600;

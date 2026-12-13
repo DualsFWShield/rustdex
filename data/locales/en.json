@@ -1583,5 +1583,12 @@
     "toast_glyph_off": "Glyph Matrix disabled",
     "toast_glyph_test": "Animation sent to Glyph Matrix",
     "settings_glyph_btn_manager": "Manage in Nothing OS (Glyph Toys)",
-    "toast_glyph_manager_unavailable": "Open Settings → Glyph Interface → Glyph Toys"
+    "toast_glyph_manager_unavailable": "Open Settings → Glyph Interface → Glyph Toys",
+    "widget_glyph_order_title": "Glyph Screens & Order (Toy & Round Widget)",
+    "widget_glyph_order_desc": "Reorder or hide screens shown on the Glyph Toy & round widget. Syncs automatically without an APK update.",
+    "widget_glyph_mode_bac": "🩸 Current BAC",
+    "widget_glyph_mode_peak": "▲ Session Peak BAC",
+    "widget_glyph_mode_monthly": "📊 Beers this month",
+    "widget_glyph_mode_mug": "🍺 BeerDex Mug",
+    "widget_glyph_order_min_one": "At least one screen must stay enabled"
 }
